@@ -57,6 +57,14 @@ The JSON and the script are the design; the SLDPRT is output and is rebuilt in p
 - He may not be able to reprint (no filament in that colour, no time). Give a fix for the parts in
   hand as well as the corrected file.
 - For a set of identical parts, print one and try it before the rest.
+- An untried fit gets a coupon first: a small piece with only that feature on it, built by the
+  same code as the real part. (The handle's taper joint: a square of roof with one socket, and the
+  end of one leg.) Say what to measure on it and what range is fine.
+- With every print file, say how it lies on the bed in words he can match in the slicer: which
+  face is down and what he will see when it loads. The STLs are in the design frame, not print
+  orientation. And say which kind of support, or that there is none.
+- Another Claude session may be driving the same SolidWorks (the Squeeze work). The scripts take
+  turns through a build lock; the skill says how. A generator without the lock gets it first.
 
 ## Precision and fits
 
@@ -111,6 +119,11 @@ Numbers that came out of the light box, to start from next time:
   obvious one. Say which washer covers the slot.
 - Count what locates each part. If it is located twice (a land and a screw, a foot and a bracket),
   all the error lands on one float: know which one and how much of it is left.
+- A gap that screws pull closed is not a free clearance. Whichever way it is off, the part bends:
+  pulled in if loose, sprung out if tight. Draw it size on size against the measured part (his
+  call, on the handle legs that clamp onto the rivet-nut flanges).
+- Get the distance a fit depends on as one direct reading, not as a sum of others. The distance
+  across those flanges, built from a width and a small depth reading, was 0.9 mm out.
 - A pocket that takes a square corner gets a relief at its inside corner, not a fillet. The sharp
   tip rides up on a fillet and stops the part short.
 - Different materials grow differently: acrylic about three times as fast as aluminium. Leave room
@@ -126,10 +139,26 @@ Numbers that came out of the light box, to start from next time:
   confirmed against a measured insert.) Set the insert flush or a hair proud, never below the
   face, so the mating part clamps on the brass and the screw cannot jack the insert out.
 - Print orientation is a strength decision: put bending along the strands. No snap fits or sprung
-  legs that would bend across the layers; use flat legs and spacer washers instead.
+  legs that would bend across the layers; use flat legs, with a printed rail or land to take up
+  the gap. (Loose spacer washers did the job on the handle but were fiddly to hold in place.)
 - Screws and inserts run along the build direction where the part allows it.
-- Supports: say where they are needed and where not, and ask for interface filament on faces that
-  matter (the underside of a hand grip, faces that seat on another part).
+- Supports: say where they are needed and where not, which kind, and ask for interface filament
+  on faces that matter (the underside of a hand grip, faces that seat on another part). Tree
+  supports are for small overhangs and for reaching in under horizontal holes, and they come away
+  cleanly. Under a broad flat area they are slow (five hours in, most of it spent growing the
+  forest) and on the one-piece handle they failed and took the print with them. There, use normal
+  or tree-hybrid supports with interface filament.
+- Better than any support: a part that wants a forest is two parts. Split it so each piece lies
+  flat on a face of its own, and join them. (The handle: saddle printed roof down, bail printed
+  lying on its side, neither with any support.)
+- A bar printed lying down is octagonal, not round. The 45 degree chamfers meet the bed without
+  an overhang, and a round bar touches it along a line.
+- Joining two prints: a shallow taper, glued (Robert's idea: a taper takes up dimension error
+  that a straight socket would need to be right). Draw the taper in plan so the nozzle traces it
+  in X and Y and it is not stair-stepped in layers. No shoulder, so nothing can stop it short of
+  wedging. Work out how far the seat moves for 0.1 mm of error (0.57 mm at 5 degrees a side) and
+  leave that travel free at both ends. Grooves across both faces key the glue. Untried as of
+  Nov 29 2026: the coupons have not been printed.
 - Walls count for more than infill in bending: 6 walls and about 25% infill for load-bearing parts.
 
 ## Bench

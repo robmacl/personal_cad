@@ -112,30 +112,45 @@ print('\nsections ->', out, ' (grey mock, blue block, orange bracket, green foot
 
 # ---- saddle handle against the stand-in for the driver channel
 # (its own frame: x along the channel, y across it, z up from the top of the lid)
-sp = {'lb_mock_channel': (130, 130, 130), 'lb_saddle_handle': (150, 30, 150)}
+# Either the one-piece handle (lb_saddle_handle) or the two-piece one (lb_saddle_base + lb_bail), whichever is in the folder.
+sp = {'lb_mock_channel': (130, 130, 130), 'lb_saddle_handle': (150, 30, 150), 'lb_saddle_base': (150, 30, 150), 'lb_bail': (20, 130, 60)}
 sm = {k: load(os.path.join(src, k + '.STL')) for k in sp if os.path.exists(os.path.join(src, k + '.STL'))}
-if len(sm) == 2:
-    vol, box = overlap(sm['lb_saddle_handle'], sm['lb_mock_channel'], h=0.8)   # coarser grid: the pair is large and 0.4 takes half an hour
-    print('\n  %-18s vs %-18s %8.1f' % ('lb_saddle_handle', 'lb_mock_channel', vol) + ('   in x %.1f..%.1f y %.1f..%.1f z %.1f..%.1f' % (box[0][0], box[1][0], box[0][1], box[1][1], box[0][2], box[1][2]) if box else ''))
-    cuts = [(0, 29.6, 'x = 29.6: across the channel through a pair of inserts (y right, z up)', (-60, 60), (-42, 95)),
-            (0, 0.0, 'x = 0: across the channel at the middle of the grip', (-60, 60), (-42, 95)),
-            (0, 69.65, 'x = 69.65: through a bail leg', (-60, 60), (-42, 95)),
-            (1, 0.0, 'y = 0: along the channel on the centre line (x right, z up)', (-100, 100), (-42, 95)),
-            (1, 45.4, 'y = 45.4: along the channel through one leg', (-100, 100), (-42, 95))]
+def pair(a, b, h):
+    vol, box = overlap(sm[a], sm[b], h=h)
+    print('  %-18s vs %-18s %8.1f' % (a, b, vol) + ('   in x %.1f..%.1f y %.1f..%.1f z %.1f..%.1f' % (box[0][0], box[1][0], box[0][1], box[1][1], box[0][2], box[1][2]) if box else ''))
+if 'lb_mock_channel' in sm and len(sm) > 1:
+    print()
+    for k in ('lb_saddle_handle', 'lb_saddle_base', 'lb_bail'):
+        if k in sm: pair(k, 'lb_mock_channel', 0.8)   # coarser grid: the pair is large and 0.4 takes half an hour
+    if 'lb_saddle_base' in sm and 'lb_bail' in sm: pair('lb_bail', 'lb_saddle_base', 0.3)
+    two = 'lb_bail' in sm
+    zh = 101 if two else 95
+    cuts = [(0, 29.6, 'x = 29.6: across the channel through a pair of inserts (y right, z up)', (-60, 60), (-42, zh), 1),
+            (0, 0.0, 'x = 0: across the channel at the middle of the grip', (-60, 60), (-42, zh), 1),
+            (0, 69.65, 'x = 69.65: through a bail leg', (-60, 60), (-42, zh), 1),
+            (1, 0.0, 'y = 0: along the channel on the centre line (x right, z up)', (-100, 100), (-42, zh), 1),
+            (1, 45.4, 'y = 45.4: along the channel through one leg', (-100, 100), (-42, zh), 1)]
+    if two:
+        cuts += [(1, 0.0, 'JOINT, y = 0: the wedge in its socket, 4x (x right, z up)', (50, 90), (-2, 34), 4),
+                 (0, 69.65, 'JOINT, x = 69.65: the parallel faces, 4x (y right, z up)', (-20, 20), (-2, 34), 4),
+                 (2, 14.0, 'JOINT, z = 14: plan through the socket at the key grooves, 4x (x right, y up)', (50, 90), (-20, 20), 4)]
     tiles = []
-    for axis, val, title, xl, yl in cuts:
-        w, h = int((xl[1] - xl[0]) * sc), int((yl[1] - yl[0]) * sc)
+    for axis, val, title, xl, yl, mag in cuts:
+        k2 = sc * mag
+        w, h = int((xl[1] - xl[0]) * k2), int((yl[1] - yl[0]) * k2)
         im = Image.new('RGB', (w + 2 * pad, h + 2 * pad), 'white'); dr = ImageDraw.Draw(im)
-        for gx in range(int(np.ceil(xl[0] / 10) * 10), int(xl[1]) + 1, 10):
-            X = pad + (gx - xl[0]) * sc; dr.line([(X, pad), (X, pad + h)], fill=(230, 230, 230)); dr.text((X + 2, pad + h + 2), str(gx), fill=(120, 120, 120))
-        for gy in range(int(np.ceil(yl[0] / 10) * 10), int(yl[1]) + 1, 10):
-            Y = pad + (yl[1] - gy) * sc; dr.line([(pad, Y), (pad + w, Y)], fill=(230, 230, 230)); dr.text((2, Y - 5), str(gy), fill=(120, 120, 120))
+        step = 10 if mag == 1 else 2
+        for gx in range(int(np.ceil(xl[0] / step) * step), int(xl[1]) + 1, step):
+            X = pad + (gx - xl[0]) * k2; dr.line([(X, pad), (X, pad + h)], fill=(230, 230, 230)); dr.text((X + 2, pad + h + 2), str(gx), fill=(120, 120, 120))
+        for gy in range(int(np.ceil(yl[0] / step) * step), int(yl[1]) + 1, step):
+            Y = pad + (yl[1] - gy) * k2; dr.line([(pad, Y), (pad + w, Y)], fill=(230, 230, 230)); dr.text((2, Y - 5), str(gy), fill=(120, 120, 120))
         for k, col in sp.items():
+            if k not in sm: continue
             for a, b in section(sm[k], axis, val):
-                dr.line([(pad + (a[0] - xl[0]) * sc, pad + (yl[1] - a[1]) * sc), (pad + (b[0] - xl[0]) * sc, pad + (yl[1] - b[1]) * sc)], fill=col, width=2)
+                dr.line([(pad + (a[0] - xl[0]) * k2, pad + (yl[1] - a[1]) * k2), (pad + (b[0] - xl[0]) * k2, pad + (yl[1] - b[1]) * k2)], fill=col, width=2)
         dr.text((pad, 4), title, fill='black')
         tiles.append(im)
-    rows = [tiles[:3], tiles[3:]]
+    rows = [tiles[:3], tiles[3:5]] + ([tiles[5:]] if two else [])
     sheet = Image.new('RGB', (max(sum(t.width for t in r) for r in rows), sum(max(t.height for t in r) for r in rows)), 'white')
     y = 0
     for r in rows:
@@ -144,4 +159,4 @@ if len(sm) == 2:
         y += max(t.height for t in r)
     so = os.path.splitext(out)[0] + '_saddle.png'
     sheet.save(so)
-    print('sections ->', so, ' (grey channel with washers, purple saddle handle)')
+    print('sections ->', so, ' (grey channel with its insert flanges, purple saddle, green bail)')

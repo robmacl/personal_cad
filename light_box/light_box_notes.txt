@@ -1156,3 +1156,246 @@ STATE WHEN PARKED
 2026-11-25, later: Robert set the chop-saw allowance at +/-1.5 mm (anything over a foot in his shop
 is measured with a ruler or tape unless it is on the mill's DRO). Recorded in cad/CLAUDE.md with a
 draft of the tolerancing principles. The planned 1.75 edge allowance for the next build covers it.
+
+2026-11-25, evening: saddle handle (2026-11-25b) is on the printer. Robert used tree supports (the
+slicer default; the PRINT notes above said where support was needed but not which kind: my
+omission). About 5 hours in at roof height, most of it spent on the support forest under the roof.
+Result not yet seen. For any reprint of the one-piece handle: Tree Hybrid or normal support, with
+interface filament (top Z distance 0, interface spacing 0), base pattern spacing opened to 4-5 mm,
+a support blocker over each screw slot.
+
+IDEA FOR THE NEXT BUILD (Robert's own lamp). NOT DESIGNED, nothing built.
+Two-piece handle, so that neither piece needs support:
+- Saddle printed roof down on the bed, legs going up as plain walls.
+- Bail printed lying on its side: strands along the bar and round the elbows. A round bar lying
+  on the bed needs a flat on it or a squarer section; decide which.
+- Robert's proposal for the joint: a shallow self-locking taper on each bail leg into a socket in
+  the roof, glued. A taper turns size error into seating depth, so nothing has to be held close.
+Points to settle when it is designed:
+- Depth float. At 3 deg per side, 0.2 mm of error on the width moves the seat about 2 mm. So no
+  shoulder and no bottoming: the taper is the only stop, with 3 mm free each way, and the grip
+  height is allowed to wander by that much.
+- Load direction. Entered from the hand side, the carrying load pulls the taper OUT. Friction
+  alone must not be the load path (PETG creeps, and the driver channel runs warm). Either a draw
+  screw up through the roof into each leg (taper locates, screw carries the lift, stays
+  demountable), or glue with a matching groove in tenon and socket so the cured epoxy is a
+  cast-in-place key and the joint does not depend on adhesion to PETG. Shear on the glue would be
+  about 0.04 MPa in any case.
+- Shape. With the bail lying down, a round cone is stair-stepped and half overhang. A flat wedge
+  tenon, tapered on the two faces drawn in plan and parallel on the bed and top faces, gets its
+  taper from XY motion. Those faces look along the channel, the same direction as the leg spacing,
+  so the two wedges are located twice in that direction. Both parts come off the same printer and
+  spool, so scale error is common to both; the remainder (about 0.1 mm) is taken by the legs
+  springing or by one wedge seating about 1 mm higher than the other.
+- Parallel faces get the usual 0.5 slot clearance, filled by the glue.
+
+2026-11-28: SADDLE HANDLE, RAILS INSIDE THE LEGS IN PLACE OF THE LOOSE WASHERS
+Print file: stl/lb_saddle_handle_2026-11-28.STL. Supersedes lb_saddle_handle_2026-11-25b.STL.
+
+What happened: the 11-25b print failed. The tree supports under the grip failed, so there is no
+grip; the saddle and the stubs of the bail legs came out and Robert tried them on the lamp. The
+fit is right: it sits on the lid, the slots meet the inserts, and a spacer washer between each
+flange and the leg works. But holding four loose washers in place while starting the screws is
+fiddly. His request: a boss on the leg to close the gap, and slide the handle on over the end of
+the channel. He checked that the knockouts and the rest on the channel wall stand no prouder than
+the insert flanges.
+
+What changed (parameters sdBossClr 0.3, sdBossTop 17.0, sdBossHalf 44.0, sdBossLead 5.0)
+- A rail inside each leg, 1.31 proud, running from 17 below the lid top down to the foot of the
+  leg, 78 long at full height with a 5 mm lead-in ramp at each end. Rail faces 83.13 apart
+  (read off the mesh) over flange faces 82.53: 0.30 drawn clearance each side. CLEARANCE fit.
+- It is a rail and not four round bosses because it slides on lengthwise: the leading end has to
+  pass the first insert to reach the second, and a rail has no edge to catch. It also runs to the
+  bed, so there is no overhang under it; the top is a 45 deg slope.
+- The handle NO LONGER DROPS ON from above: the rails are 0.5 inside the lid edge. It slides on
+  over the end of the channel. The recess over the hanger plate was already open at both ends.
+- The rail starts below the top edge of the insert flange (15.15), so wherever the lid skirt ends
+  (10.5, estimated from a photo) it cannot foul it.
+- No spacer washers. Under each head: a 1/4 in flat washer, as before (it covers the 8 x 10 slot).
+  M6 x 15: leg 5.0 + rail 1.31 + washer 1.6 leaves 7.1 in the insert.
+- 299.5 cm3 (was 296.4). Everything else as 11-25b.
+
+What takes up each uncertainty
+- Distance across the flange faces (82.53 comes from lid width 84.15 minus two of 0.81, one
+  reading each): 0.3 each side. If it is tight, the legs spring 0.1 easily, and the rails are open
+  faces a file reaches from either end. If it is loose, the screws close it.
+- The screws close up to 0.6 in all. Leg strain across the layers by the simple cantilever sum:
+  0.5 % if the two sides share it, 1.0 % if one leg takes all of it. The print closes in by about
+  0.1 a face, so expect roughly two thirds of that. SNUG ALL FOUR SCREWS IN TURN so the handle
+  centres itself; do not tighten one side home first. If more than about 0.4 of daylight shows
+  on one side, put a thin shim washer there.
+- Height of the inserts: slots have 1.0 of float up and down; the rail covers the flange from
+  17 down past its bottom edge.
+- Along the channel: slots 8 wide for M6.
+
+CHECKED: rebuilt as one body with no feature errors. Clash check against the channel stand-in
+(now without washers): 0. Rail spacing read off the mesh. Overhangs: only the ones there before
+(roof, grip and elbows, the arched tops of the four slots). Sections in check/sections_saddle.png.
+NOT CHECKED: the distance across the flange faces has not been measured directly, and only one
+insert was measured for its recess. The stand-in channel has no knockouts; Robert's check on the
+lamp covers those. Nothing printed. A small step is left in the bed-edge chamfer at each rail end
+(1 mm, on the bed, inside the leg): cosmetic. The assembly picks the new part up by itself; its
+views were not redone.
+
+PRINT, if this one-piece file is printed: NOT tree supports. Tree Hybrid or normal, with interface
+filament (top Z distance 0, interface spacing 0), support blockers over the four slots. The grip
+supports stand 51 mm tall on the roof and are what failed last time.
+My judgment, not yet decided: the reprint is the moment to go to the two-piece handle (entry of
+11-25 evening), which needs no support at all. The rails belong to the saddle and carry over.
+
+2026-11-28, later: TWO-PIECE HANDLE   lb_saddle_base + lb_bail   (Robert: "Yes, two-piece")
+Print files: stl/lb_saddle_base_2026-11-28.STL and stl/lb_bail_2026-11-28.STL.
+Try first:   stl/lb_test_socket_2026-11-28.STL and stl/lb_test_tenon_2026-11-28.STL (fit coupons).
+These supersede lb_saddle_handle_2026-11-28.STL (the one-piece handle with rails, made the same
+morning and never printed). The one-piece builder stays in the generator (-What saddle).
+Generator: -What saddleBase | bail | testSocket | testTenon. Parameters sb*.
+
+WHY: the one-piece handle needs support under the roof and under the grip; the grip supports
+failed and took the print with them. In two pieces neither needs any support.
+
+THE PARTS (same frame as before: x along the channel, y across, z up from the lid top)
+- Saddle base: the saddle alone, with the rails of this morning. PRINTS ROOF DOWN: the flat top
+  is on the bed and the legs go up as walls. Roof now 12 thick over the recess (was 6), because
+  the sockets need the depth and a boss on top would spoil the bed face; nothing may hang into
+  the recess, which has to pass over the hanger plate as the handle slides on. 271 cm3, 50 tall.
+  The top edge is a 1.2 chamfer (it was a round, which would overhang on the bed).
+- Bail: an octagonal bar, 25 across the flats (flats 11, chamfers 7), same outline as before
+  (opening 114.3 long, corners R 30.5 outside and R 5.5 inside). PRINTS LYING ON ITS SIDE: the
+  bed-side edges are 45 deg chamfers, so nothing overhangs, and the strands run along the bar,
+  round the corners and down the legs. 139 cm3, 25 tall on the bed.
+- Lifting with the lamp standing bends the bail legs at their roots: that was across the layers
+  in the one-piece print (1.1 MPa) and is now along the strands (1.0 MPa).
+
+THE JOINT (Robert's idea: a shallow taper, glued)
+- Each bail leg ends in a square plinth and a flat WEDGE tenon: 25 wide tapering 5 deg a side on
+  the two faces that look along the channel, 25 thick and parallel on the other two. Lying on its
+  side the taper is drawn in plan, so it comes from XY motion and not from layer steps.
+- Socket: right through the roof, 24.48 along the channel at the top narrowing to 22.38 at the
+  bottom, 25.5 across.
+- NO SHOULDER. The taper is the only stop. Each 0.1 mm of error on the width moves the seat
+  0.57 mm, and it is free to: the tenon tapers from 3 above the roof and the tip stops short of
+  the recess. Drawn seat (assumes the pair closes in 0.2 on the width, as prints here do):
+  plinth top 9.2 above the roof, 9.8 engaged, tip 2.2 above the recess ceiling. The hand opening
+  is then 1.80 in tall and goes up or down with the seat.
+- Across the channel the faces are parallel with 0.25 clearance each side (the 0.5 slot figure),
+  and four CRUSH RIBS 0.4 proud in the socket take that up so the bail cannot lean while the glue
+  sets. FITTED: if it will not go in, shave the ribs with a knife (a 25 mm socket is reachable).
+- Glue is the load path for pull-out (carrying load pulls the wedge out; friction is not to be
+  trusted in warm PETG). A groove 5 tall x 1.2 deep across each tapered wall of the socket and
+  each tapered face of the tenon, level with each other at the drawn seat: filled with epoxy they
+  make a cast-in-place key, so the joint does not rely on epoxy sticking to PETG. 0.25 MPa shear
+  on the keys alone even seated 2 mm high.
+- Tenon corners cut back 2.5 (a printed socket bulges in its inside corners). A step 0.8 wide x
+  0.6 deep round the socket mouth clears the squashed first layers and catches squeeze-out.
+- The two wedges are located twice along the channel (centres 139.3). Both parts are drawn in
+  plan and come off the same printer and spool, so scale error is common; what is left is taken
+  by one wedge seating a little higher than the other.
+- Wedge bearing when lifted by the handle with the lamp standing: 3.3 MPa peak at rest, 9.8 at
+  3 g, dry; glue spreads it.
+
+COUPONS: a 44 mm square of roof with one socket, and the end of one leg with 22 of bar. Same code
+as the real parts. Print the slab roof-face down and the stub on its side (about 40 cm3 in all).
+Push the stub home dry and measure roof face to plinth top: drawn 9.2, fine from 7.5 to 11.7.
+Higher than that: the pair is tight; tell me the number and I open the socket. Check the tip
+does not stand out of the far face (on the lamp there is 1.7 behind it before the hanger plate).
+
+PRINT: PETG, 6 walls, 25 %. NO SUPPORTS on either part.
+- Saddle base: turn it over in the slicer so the big flat top is on the bed. Brim not needed.
+- Bail: lay it on either flat side.
+
+GLUE-UP: dry fit first. Epoxy on the tapered faces and into all eight grooves, press home, check
+the bail stands square to the roof, wipe what comes out underneath (the recess must stay clear).
+Then it slides on over the end of the channel as this morning: 1/4 in washers, M6 x 15, snug all
+four screws in turn.
+
+CHECKED: both parts and both coupons rebuilt as single bodies with no feature errors. Clash check:
+saddle base and bail against the channel stand-in 0; bail against saddle base 4.5 mm3, all of it
+the crush ribs biting the tenon by 0.15 a side, which is intended. Overhangs: bail none; saddle
+base only the 0.8 ledge of the mouth step, the roofs of the key grooves (1.2 to 1.6) and the
+arched slot ends. Sections with the joint at 4x in check/sections_saddle_twopiece.png. Assembly
+rebuilt with the two parts in place of the one-piece handle (check/assem_*.jpg).
+NOT CHECKED: nothing printed. This is the first taper joint and the first crush ribs here: the
+5 deg angle, the 0.2 closing-in behind the drawn seat and the 0.4 rib height are all untried,
+which is what the coupons are for. Distance across the insert flange faces still not measured
+directly (rails, this morning's entry). Lid temperature under the saddle still unknown.
+
+2026-11-28, afternoon: FLANGE DISTANCE MEASURED, RAILS MOVED OUT
+Print file: stl/lb_saddle_base_2026-11-28a.STL. Supersedes lb_saddle_base_2026-11-28.STL, which
+WOULD NOT HAVE GONE ON. Bail and both coupons are unchanged (still the 2026-11-28 files).
+
+Robert's reading across the insert flange faces, over gauge blocks: 3.485 - 0.201 = 3.284 in
+= 83.41 mm. New parameter sdFlangeSpan 83.41; the flange faces now come from it directly.
+The old figure was 82.53, worked out as lid width 84.15 less two of the 0.032 in "flange face
+below the lid edge" reading (sdInsRecess 0.81, one insert, a depth reading beside a 12 mm
+flange). The two disagree by 0.88. The direct reading is the better kind of measurement and is
+the one the part depends on, so it wins. It also makes the flange 1.33 thick over an 80.75 wall,
+which is about right for an M6 rivet nut; the old figure made it 0.89.
+
+Rails as built on 82.53 were 83.13 apart: 0.28 of interference before the print closes in.
+Now: rails 0.87 proud (was 1.31), faces 84.01 apart (read off the mesh), 0.30 clear each side.
+They are now all but level with the lid edge (0.07 inside it). Leg 5.0 + rail 0.87 + washer 1.6:
+M6 x 15 puts 7.5 into the insert.
+The error is on the safe side this way round: if the truth were the old 82.53 after all, the
+handle still slides on and each side wants a thin shim washer; the other way it does not go on.
+
+DOES NOT CLOSE, not resolved: with 83.41 the gap from each leg of the printed fit-check part to
+its flange is 1.17 as drawn, yet Robert got a spacer washer in on each side. A DIN washer is 1.6.
+Either his washers are thinner than that, or the legs sprang or printed splayed by 0.4 a side.
+Asked him which.
+
+CHECKED: rebuilt as one body, no feature errors; rail spacing read off the mesh; clash against
+the channel stand-in (flange faces now at 83.41) 0; overhangs as before.
+NOT CHECKED: one reading, one pair of inserts as far as I know. The one-piece handle
+(lb_saddle_handle) was NOT rebuilt: its part file and its 2026-11-28 STL still have the old
+rails and are dead.
+
+2026-11-28, afternoon, second change: RAILS SIZE ON SIZE
+Print file: stl/lb_saddle_base_2026-11-28b.STL. Supersedes lb_saddle_base_2026-11-28a.STL.
+CURRENT SET: lb_saddle_base_2026-11-28b, lb_bail_2026-11-28, and the two coupons
+lb_test_socket_2026-11-28 / lb_test_tenon_2026-11-28 to print first.
+
+Robert's answers: the spacer washers in the fit check were 1/4 in washers 0.051 in (1.30 mm) thick;
+they were slightly compressed and stayed put with the bolt out. That closes the numbers: with
+flanges at 83.41 the gap at each leg is 1.17 as drawn, a little less as printed, and a 1.30
+washer in it is nipped by 0.15 to 0.2. So the legs of that print were sprung out by about that
+much each side and he judged it a slight compression. (My hand sum makes that well over 100 N a
+side, which is plainly too stiff a model: the roof and the print's infill give as well.)
+He is not concerned about the second pair of inserts differing a little.
+
+His call: make it a "metal to metal" fit. The legs are bent by an error of either sign (pulled
+in by the screws if loose, sprung out if tight), so a drawn clearance buys nothing; aim at none.
+sdBossClr 0.3 -> 0.0. Rails 1.17 proud, faces 83.41 apart (read off the mesh) on flange faces
+83.41. Printed, expect it about 0.1 a side tight, which is less nip than the washers he tried.
+The 5 mm lead-in ramps start it over the flanges. Knockouts as proud as the flanges will rub.
+M6 x 15 puts 7.2 into the insert. Each 0.1 a side, either way, is 0.17 % in the leg by the
+simple sum. Recorded as a principle in cad/CLAUDE.md, with the lesson about measuring the
+governing distance directly.
+
+If it is too tight to slide: the rails are open faces a file reaches from either end. If loose
+on one side: a thin shim washer there.
+
+CHECKED: one body, no feature errors; rail spacing off the mesh; clash against the stand-in 0
+(faces coincident as drawn). NOT CHECKED: nothing printed; one reading at one pair of inserts.
+
+2026-11-29  BUILD LOCK IN THE SCRIPTS (no change to any part)
+----------------------------------------------------------------
+Robert has a second Claude session working in the same SolidWorks (the Squeeze project), and the
+two cannot see each other. lightbox_generate.ps1 and lightbox_close.ps1 (-Close) now hold a named
+mutex, Claude_SolidWorks_build, for the whole run, and wait up to 300 s for it (-LockWaitS). The
+how and why are in the solidworks-cad skill, "Sharing SolidWorks with another session". The
+Squeeze scripts need the same lines before the lock protects anybody.
+
+No geometry changed and nothing was rebuilt or exported. CURRENT SET is as above:
+lb_saddle_base_2026-11-28b, lb_bail_2026-11-28, coupons lb_test_socket_2026-11-28 and
+lb_test_tenon_2026-11-28 first.
+
+Print orientation of the coupons (Robert asked): socket slab ROOF FACE DOWN, the face with the
+wide end of the socket and the chamfered edge; it loads in the slicer the other way up. Tenon stub
+LYING ON ITS SIDE on a flat where bar and tenon make one plane, so the wedge shows in plan and
+the two grooved, tapered faces are vertical walls; it loads standing on its tip. No support.
+
+CHECKED: with -What none (builds nothing): runs straight through when the lock is free; with the
+lock held by another process, gives up cleanly at -LockWaitS 3 and, at the default, waits (23 s)
+and then runs. Close with nothing of ours open closed 0 and left Robert's 32 documents alone.
+NOT CHECKED: a real build since the change (the wrapper passes its arguments straight through);
+two real builds against each other.

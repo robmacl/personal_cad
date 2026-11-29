@@ -10,7 +10,17 @@ $code = @'
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 using SolidWorks.Interop.sldworks; using SolidWorks.Interop.swconst;
 public static class Closer {
+  // Closing changes the active document, so it takes the same build lock as the generators (see lightbox_generate.ps1).
+  // Listing does not.
   public static string Run(string root, bool close) {
+    if (!close) return Run2(root, false);
+    System.Threading.Mutex mx = new System.Threading.Mutex(false, "Claude_SolidWorks_build");
+    bool got = false;
+    try { got = mx.WaitOne(TimeSpan.FromSeconds(300)); } catch (System.Threading.AbandonedMutexException) { got = true; }
+    if (!got) return "!! another script held the SolidWorks build lock for 300 s. Nothing was closed. Run again when it has finished.";
+    try { return Run2(root, true); } finally { mx.ReleaseMutex(); }
+  }
+  static string Run2(string root, bool close) {
     SldWorks sw;
     try { sw = (SldWorks)Marshal.GetActiveObject("SldWorks.Application"); } catch (Exception) { return "SolidWorks is not running."; }
     StringBuilder log = new StringBuilder();

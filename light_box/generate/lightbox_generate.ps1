@@ -1,6 +1,6 @@
 # Generates the light box v2 printed parts in a running SolidWorks session.
 #
-#   powershell -ExecutionPolicy Bypass -File lightbox_generate.ps1 [-What gauge|blockA|blockB|bracketA|bracketB|footA|footB|spacer|handleA|handleB|bar|saddle|chanMock|mock|housing|diffuser|chanSide|chanEnd|assembly] [-ImgDir <dir>]
+#   powershell -ExecutionPolicy Bypass -File lightbox_generate.ps1 [-What gauge|blockA|blockB|bracketA|bracketB|footA|footB|spacer|handleA|handleB|bar|saddle|saddleBase|bail|testSocket|testTenon|chanMock|mock|housing|diffuser|chanSide|chanEnd|assembly] [-ImgDir <dir>]
 #   powershell -ExecutionPolicy Bypass -File lightbox_generate.ps1 -What stl -StlTag <tag> [-StlParts a,b,...]
 #
 # The second form writes fine STL print files to ../stl/lb_<part>_<tag>.STL.
@@ -10,7 +10,10 @@
 #
 # Frame parts are modelled in the corner-local frame described in the code (not print orientation),
 # so the exported meshes can be checked against the mock of the light. One part per run.
-param([string]$What = "gauge", [string]$ImgDir = "", [string]$StlTag = "print", [string]$StlParts = "corner_block_A,corner_block_B,bracket_A,bracket_B")
+#
+# Each run takes the build lock (a named mutex, Claude_SolidWorks_build) and waits up to -LockWaitS seconds for it,
+# so two sessions driving the same SolidWorks take turns. -What none builds nothing: it only tests the lock and the attach.
+param([string]$What = "gauge", [string]$ImgDir = "", [string]$StlTag = "print", [string]$StlParts = "corner_block_A,corner_block_B,bracket_A,bracket_B", [int]$LockWaitS = 300)
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $outDir = Split-Path -Parent $here
@@ -865,21 +868,25 @@ public static class Gen {
       } else log.AppendLine("assembly: " + have + " spacers already in it");
     }
     {
-      AssemblyDoc asm3 = (AssemblyDoc)adoc; int have = 0; object[] comps = (object[])asm3.GetComponents(true);
+      AssemblyDoc asm3 = (AssemblyDoc)adoc; int haveB = 0, haveL = 0, gone1 = 0; object[] comps = (object[])asm3.GetComponents(true);
       // The two-cheek handle of Nov 23 (lb_handle_A, _B, _bar) is superseded: take it out if it is there.
       int gone = 0;
       if (comps != null) foreach (object o in comps) {
         Component2 c = (Component2)o; string nm = c.Name2;
         if (nm.StartsWith("lb_handle")) { adoc.ClearSelection2(true); c.Select4(false, null, false); if (adoc.Extension.DeleteSelection2(0)) gone++; else log.AppendLine("  !! could not remove " + nm); }
-        if (nm.StartsWith("lb_saddle_handle")) have++;
+        if (nm.StartsWith("lb_saddle_handle")) { adoc.ClearSelection2(true); c.Select4(false, null, false); if (adoc.Extension.DeleteSelection2(0)) gone1++; else log.AppendLine("  !! could not remove " + nm); }
+        if (nm.StartsWith("lb_saddle_base")) haveB++;
+        if (nm.StartsWith("lb_bail")) haveL++;
       }
       if (gone > 0) log.AppendLine("assembly: old two-cheek handle removed (" + gone + " components)");
-      // Saddle handle: its x runs along the channel (global Y), its y across (global X), its z away from the lamp (global -Z);
-      // its origin is on top of the lid, midway between the four inserts.
-      if (have == 0) {
-        Place(asm3, adoc, dir + SEP + "lb_saddle_handle.SLDPRT", Xf(new double[] { 0, 1, 0, 1, 0, 0, 0, 0, -1 }, 0, p("sdHandleY"), -p("lightH")));
-        log.AppendLine("assembly: saddle handle added, " + p("sdHandleY").ToString("F0") + " from the middle of the length (ASSUMED; the insert position along the lamp has not been measured)");
-      } else log.AppendLine("assembly: saddle handle already in it");
+      if (gone1 > 0) log.AppendLine("assembly: one-piece saddle handle removed");
+      // Two-piece handle (Nov 28), both parts in the saddle frame: x along the channel (global Y), y across (global X),
+      // z away from the lamp (global -Z); origin on top of the lid, midway between the four inserts.
+      MathTransform ht = Xf(new double[] { 0, 1, 0, 1, 0, 0, 0, 0, -1 }, 0, p("sdHandleY"), -p("lightH"));
+      if (haveB == 0) { Place(asm3, adoc, dir + SEP + "lb_saddle_base.SLDPRT", ht); log.AppendLine("assembly: saddle base added, " + p("sdHandleY").ToString("F0") + " from the middle of the length (ASSUMED; the insert position along the lamp has not been measured)"); }
+      else log.AppendLine("assembly: saddle base already in it");
+      if (haveL == 0) { Place(asm3, adoc, dir + SEP + "lb_bail.SLDPRT", ht); log.AppendLine("assembly: bail added"); }
+      else log.AppendLine("assembly: bail already in it");
       adoc.ClearSelection2(true); adoc.EditRebuild3();
     }
     if (imgDir != "") {
@@ -952,7 +959,8 @@ public static class Gen {
   // Own frame: x along the channel (0 midway between the inserts), y across it (0 on the centre line), z = 0 on the
   // top of the lid, +z away from the lamp. Prints as modelled, legs on the bed.
   // The legs do NOT step in under the lid to reach the inserts. Printed this way up a leg bends across its layers,
-  // so nothing asks it to flex: the legs clear the lid by sdLidClr and a washer on each insert takes up the gap.
+  // so nothing asks it to flex: the legs clear the lid by sdLidClr. Since Nov 28 a rail inside each leg takes up the
+  // gap to the insert flanges (it was a loose washer on each insert), and the saddle slides on over the END of the channel.
   class Sd { public double hl, yi, yo, yr, zr, zt, r, R, xl, xa, zc, xe, zBot, zLip, zi, xs, hf, hw; }
   static Sd SdL() {
     Sd s = new Sd();
@@ -961,7 +969,7 @@ public static class Gen {
     s.r = p("sdGripD") / 2; s.R = p("sdBendR"); s.xl = p("sdOpenL") / 2 + s.r; s.xa = s.xl - s.R; s.zc = s.zt + p("sdOpenH") + s.r;
     s.xe = s.xl + s.r + p("sdBaseR") + p("sdEndMargin");
     s.zi = -p("sdInsDown"); s.zBot = s.zi - p("sdLegBelow"); s.zLip = -p("sdLipH"); s.xs = p("sdInsSpan") / 2;
-    s.hf = s.hl - p("sdInsRecess"); s.hw = s.hl - p("sdLidStep");
+    s.hf = p("sdFlangeSpan") / 2;   /* measured directly over gauge blocks, Nov 28; sdInsRecess is the older depth reading it replaces */ s.hw = s.hl - p("sdLidStep");
     return s;
   }
   // cylinders along y: each entry {x, z, dia}
@@ -1035,6 +1043,16 @@ public static class Gen {
     foreach (int e in new int[] { 1, -1 })
       PY(new double[][] { new double[] { e * Lb, s.zBot - 1 }, new double[] { e * Lb, s.zBot }, new double[] { e * (Lb + run), s.zLip }, new double[] { e * (s.xe + 1), s.zLip }, new double[] { e * (s.xe + 1), s.zBot - 1 } },
         -s.yo - 1, s.yo + 1, true, e > 0 ? "skirt cut +x" : "skirt cut -x");
+    // rails inside the legs, standing in for the loose spacer washers. Full height from sdBossTop below the lid down to
+    // the bed (no overhang), a 45 deg slope on top, a lead-in ramp at each end for sliding on along the channel.
+    double pr = s.yi - s.hf - p("sdBossClr"), zT = -p("sdBossTop"), xr = p("sdBossHalf"), ld = p("sdBossLead");
+    foreach (int e in new int[] { 1, -1 }) {
+      string tg = e > 0 ? " +y" : " -y";
+      PZ(new double[][] { new double[] { -xr, e * (s.yi + 1.5) }, new double[] { -xr, e * s.yi }, new double[] { -xr + ld, e * (s.yi - pr) }, new double[] { xr - ld, e * (s.yi - pr) },
+        new double[] { xr, e * s.yi }, new double[] { xr, e * (s.yi + 1.5) } }, s.zBot, zT + pr, false, "rail" + tg);
+      PX(new double[][] { new double[] { e * (s.yi - pr - 1), zT - 1 }, new double[] { e * s.yi, zT + pr }, new double[] { e * (s.yi - pr - 1), zT + pr } }, -xr - 1, xr + 1, true, "rail top slope" + tg);
+      PX(new double[][] { new double[] { e * (s.yi - pr - 0.5), s.zBot + lc + 0.5 }, new double[] { e * (s.yi - pr + lc + 0.5), s.zBot - 0.5 }, new double[] { e * (s.yi - pr - 0.5), s.zBot - 0.5 } }, -xr - 1, xr + 1, true, "rail bed chamfer" + tg);
+    }
     // bail: two round legs, a round grip, and a quarter torus at each corner
     Cyls(new double[][] { new double[] { s.xl, 0, 2 * s.r }, new double[] { -s.xl, 0, 2 * s.r } }, s.zt - 1, s.zc - s.R, false, "bail legs");
     CX(new double[][] { new double[] { 0, s.zc, 2 * s.r } }, -s.xa, s.xa, false, "grip bar");
@@ -1058,12 +1076,17 @@ public static class Gen {
     log.AppendLine(String.Format("  roof: lands {0:F1} wide on the lid each side; recess {1:F1} wide x {2:F1} high over hardware {3:F1} wide x {4:F1} high ({5:F1} clear above, {6:F1} each side), open at both ends",
       s.hl - s.yr, 2 * s.yr, s.zr, 2 * (s.hl - p("sdJunkIn")), p("sdJunkH"), s.zr - p("sdJunkH"), p("sdJunkSide")));
     double gap = p("sdLidClr") + p("sdInsRecess");
-    log.AppendLine(String.Format("  legs: {0:F1} thick, inside faces {1:F2} apart: {2:F1} clear of the lid ({3:F2}) each side, so it drops straight on. No snap, no step.", p("sdLegT"), 2 * s.yi, p("sdLidClr"), 2 * s.hl));
-    log.AppendLine(String.Format("  legs: gap to each insert flange {0:F2}; SPACER WASHER {1:F1} thick on each insert leaves {2:F2}. Each 0.1 left over bends the leg {3:F2} % (across the layers)", gap, p("sdWasherT"), gap - p("sdWasherT"),
-      100 * 3 * p("sdLegT") * 0.1 / (2 * p("sdInsDown") * p("sdInsDown"))));
+    log.AppendLine(String.Format("  legs: {0:F1} thick, inside faces {1:F2} apart: {2:F1} clear of the lid ({3:F2}) each side. No snap.", p("sdLegT"), 2 * s.yi, p("sdLidClr"), 2 * s.hl));
+    double fdS = p("insFlangeD"), kS = 100 * 3 * p("sdLegT") / (2 * p("sdInsDown") * p("sdInsDown"));
+    log.AppendLine(String.Format("  rails: {0:F2} proud inside each leg, from {1:F1} below the lid top down to the bed, {2:F0} long at full height + {3:F0} lead-in each end. Faces {4:F2} apart over flange faces {5:F2}: {6:F2} drawn clearance each side.",
+      pr, -zT, 2 * (xr - ld), ld, 2 * (s.yi - pr), 2 * s.hf, p("sdBossClr")));
+    log.AppendLine(String.Format("  rails: SLIDES ON OVER THE END OF THE CHANNEL (it no longer drops on); no spacer washers. The screws close {0:F2} in all: leg strain {1:F2} % if the two sides share it, {2:F2} % if one leg takes it all (across the layers)",
+      2 * p("sdBossClr"), kS * p("sdBossClr"), kS * 2 * p("sdBossClr")));
+    log.AppendLine(String.Format("  rails: the part that tucks in under the lid edge starts {0:F2} below the lid top; the flange top edge is at {1:F2}, so the skirt height (estimated {2:F1}) does not come into it",
+      -(zT + pr - p("sdLidClr")), -s.zi - fdS / 2, p("sdSkirtH")));
     log.AppendLine(String.Format("  screws: M6 slots {0:F1} wide x {1:F1} tall at x +/-{2:F1}, centre {3:F1} below the lid top (measured Nov 25: 0.594 in to the top edge of the flange + half of 0.486), float {4:F1} up and down; {5:F1} of leg below the slot",
       p("sdSlotW"), p("sdSlotW") + 2 * p("sdSlotFloat"), s.xs, -s.zi, p("sdSlotFloat"), p("sdLegBelow") - p("sdSlotFloat") - p("sdSlotW") / 2));
-    log.AppendLine(String.Format("  screws: leg {0:F1} + spacer washer {1:F1} + washer under the head ~1.6 -> M6 x 16 puts {2:F1} into the insert past its flange face", p("sdLegT"), p("sdWasherT"), 16 - p("sdLegT") - p("sdWasherT") - 1.6));
+    log.AppendLine(String.Format("  screws: leg {0:F1} + rail {1:F2} + 1/4 in washer under the head ~1.6 -> M6 x 15 puts {2:F1} into the insert past its flange face", p("sdLegT"), pr, 15 - p("sdLegT") - pr - 1.6));
     // carried face down: straight pull on the bail
     double Ls = s.yi + s.yo, cP = d + p("sdBaseR"), be = (s.xe - s.xl) + Ls / 2;
     double mRoof = W / 2 / 4 * (Ls - cP / 2), sRoof = mRoof / (be * p("sdRoofT") * p("sdRoofT") / 6);
@@ -1079,30 +1102,195 @@ public static class Gen {
     if (s.hl - s.yr < 6) log.AppendLine("  !! lands under 6 mm wide");
     if (-s.zBot > p("sdWallDown") - 2) log.AppendLine(String.Format("  !! leg bottom {0:F1} below the lid top, wall taken as {1:F1} tall", -s.zBot, p("sdWallDown")));
     if (p("sdLegBelow") - p("sdSlotFloat") - p("sdSlotW") / 2 < 5) log.AppendLine("  !! under 5 mm of leg below the slot");
-    if (-s.zi - p("sdSlotFloat") - p("sdWasherD") / 2 < p("sdSkirtH") + 0.5) log.AppendLine("  !! spacer washer would foul the bottom edge of the lid skirt at the top of the float");
-    if (Lb < s.xs + p("sdWasherD") / 2 + 4) log.AppendLine("  !! leg too short for the washers");
+    if (zT + pr - p("sdLidClr") > s.zi + fdS / 2 - 0.5) log.AppendLine("  !! the rail tucks under the lid edge above the top of the insert flange: it now depends on the skirt height, which is an estimate");
+    if (pr < 0.3) log.AppendLine("  !! rail under 0.3 proud");
+    if (xr > Lb) log.AppendLine("  !! rail longer than the foot of the leg");
+    if (xr - ld < s.xs + fdS / 2 + p("sdSlotW") / 2 - 3 + 1) log.AppendLine("  !! rail at full height does not cover the insert flanges over the slot float");
     if (s.R <= s.r + 2) log.AppendLine("  !! bend radius too tight for the bar");
-    if (Math.Abs(gap - p("sdWasherT")) > 0.15) log.AppendLine("  !! spacer washer does not fill the gap to 0.15");
     saddleViews = true;
     Finish(path, "lb_saddle_handle", 0.15, 0.2, 0.35, imgDir, "*Isometric", 7);
     saddleViews = false;
   }
-  // stand-in for the middle of the driver channel: lid, wall, the four insert flanges with a spacer washer on each,
+
+  // ---------------------------------------------------------------- two-piece handle (Nov 28)
+  // The one-piece saddle handle above needed a forest of support under the roof and under the grip, and the grip
+  // supports failed in the print. Split in two so that neither piece needs any:
+  //   lb_saddle_base  the saddle alone, printed ROOF DOWN (flat top on the bed, legs going up as walls);
+  //   lb_bail         the bail, printed LYING ON ITS SIDE, an octagonal bar so the bed-side edges are 45 deg chamfers.
+  // Joint (Robert's idea): a shallow taper, glued. Each bail leg ends in a flat wedge tenon, tapered on the two faces
+  // that look along the channel (drawn in plan when the bail lies down, so the taper comes from XY motion) and
+  // parallel on the other two. It goes into a tapered socket through the roof. There is NO shoulder: the taper is the
+  // only stop, so a size error becomes a seating height and nothing has to be held close.
+  // Same frame as the one-piece handle. The bail is drawn sbSeatUp above the CAD-nominal seat, which is where parts
+  // that have closed in a little are expected to stop.
+  static double[] D2(double a, double b) { return new double[] { a, b }; }
+  static Sd SbL() { Sd s = SdL(); s.zt = s.zr + p("sbRoofT"); s.zc = s.zt + p("sdOpenH") + s.r; return s; }
+  class Sb { public double tn, Wm, zTip, zTap, zPl, dz, hy, kl, kh, eng; }
+  static Sb SbJ(Sd s) {
+    Sb j = new Sb();
+    j.tn = Math.Tan(p("sbTaperDeg") * Math.PI / 180);
+    j.Wm = 2 * s.r - 2 * p("sbTaperAbove") * j.tn;                                  // socket width along the channel at the roof top
+    j.zTip = s.zr + p("sbTipUp"); j.zTap = s.zt + p("sbTaperAbove"); j.zPl = s.zt + p("sbPlinthH");   // tenon heights at the CAD-nominal seat
+    j.dz = p("sbSeatUp"); j.hy = s.r + p("sbSockClrY");
+    j.kl = s.zr + p("sbKeyUp"); j.kh = j.kl + p("sbKeyH");
+    j.eng = s.zt - (j.zTip + j.dz);
+    return j;
+  }
+  static void Socket(Sd s, Sb j, double c, string tg) {
+    double T = s.zt - s.zr, mo = p("sbMoat"), md = p("sbMoatD"), kd = p("sbKeyDepth"), rh = p("sbRibH"), hk = j.Wm / 2 - (s.zt - j.kh) * j.tn;
+    double hT = j.Wm / 2 + j.tn, hB = j.Wm / 2 - (T + 1) * j.tn;
+    PY(new double[][] { D2(c - hT, s.zt + 1), D2(c + hT, s.zt + 1), D2(c + hB, s.zr - 1), D2(c - hB, s.zr - 1) }, -j.hy, j.hy, true, "socket" + tg);
+    // a groove across each tapered wall: with the groove in the tenon it makes a cast-in-place epoxy key
+    foreach (int d in new int[] { 1, -1 })
+      PY(new double[][] { D2(c + d * (hk - 1.5), j.kl), D2(c + d * (hk + kd), j.kl), D2(c + d * (hk + kd), j.kh), D2(c + d * (hk - 1.5), j.kh) }, -j.hy, j.hy, true, "key groove" + tg + (d > 0 ? " a" : " b"));
+    // the mouth is on the bed: a shallow step round it clears the squashed first layers and catches squeeze-out
+    PZ(Rect(c - j.Wm / 2 - mo, -j.hy - mo, c + j.Wm / 2 + mo, j.hy + mo), s.zt - md, s.zt + 0.5, true, "mouth step" + tg);
+    // crush ribs on the two parallel walls take up the clearance across the channel, so the bail cannot lean
+    foreach (int d in new int[] { 1, -1 }) foreach (int q in new int[] { 1, -1 }) {
+      double x0 = c + q * p("sbRibX"), yw = d * j.hy;
+      PZ(new double[][] { D2(x0 - 0.6, yw + d * 0.3), D2(x0 + 0.6, yw + d * 0.3), D2(x0 + 0.6, yw), D2(x0, yw - d * rh), D2(x0 - 0.6, yw) }, s.zr, s.zt - 2.5, false, "crush rib" + tg + (d > 0 ? " +y" : " -y") + (q > 0 ? " a" : " b"));
+    }
+  }
+  static void Tenon(Sd s, Sb j, double c, string tg) {
+    double dz = j.dz, tc = p("sbTipCham"), cc = p("sbCornerCut"), kd = p("sbKeyDepth"), hTip = j.Wm / 2 - (s.zt - j.zTip) * j.tn, hkl = j.Wm / 2 - (s.zt - j.kl) * j.tn;
+    PY(new double[][] { D2(c - s.r, j.zPl + dz), D2(c + s.r, j.zPl + dz), D2(c + s.r, j.zTap + dz), D2(c + hTip + tc * j.tn, j.zTip + dz + tc), D2(c + hTip - tc, j.zTip + dz),
+      D2(c - hTip + tc, j.zTip + dz), D2(c - hTip - tc * j.tn, j.zTip + dz + tc), D2(c - s.r, j.zTap + dz) }, -s.r, s.r, false, "plinth and tenon" + tg);
+    // corners cut back: a printed socket bulges in its inside corners, and two of these edges sit on the bed
+    foreach (int a in new int[] { 1, -1 }) foreach (int b in new int[] { 1, -1 })
+      PZ(new double[][] { D2(c + a * (s.r - cc - 0.5), b * (s.r + 0.5)), D2(c + a * (s.r + 0.5), b * (s.r - cc - 0.5)), D2(c + a * (s.r + 0.5), b * (s.r + 0.5)) }, j.zTip + dz - 1, j.zPl + dz + 0.5, true,
+        "tenon corner" + tg + (a > 0 ? " a" : " b") + (b > 0 ? " +y" : " -y"));
+    // glue key groove in each tapered face: level with the socket groove at the seat as drawn
+    foreach (int d in new int[] { 1, -1 })
+      PY(new double[][] { D2(c + d * (hkl - kd), j.kl), D2(c + d * (hkl + 1.5), j.kl), D2(c + d * (hkl + 1.5), j.kh), D2(c + d * (hkl - kd), j.kh) }, -s.r - 1, s.r + 1, true, "key groove" + tg + (d > 0 ? " a" : " b"));
+  }
+  static void BuildSaddleBase(string path, string imgDir) {
+    if (!OpenOrNew(path)) return;
+    sgn = 1; Sd s = SbL(); Sb j = SbJ(s);
+    double lc = p("sdLeadCham");
+    PX(new double[][] { D2(s.yo, s.zBot), D2(s.yo, s.zt), D2(-s.yo, s.zt), D2(-s.yo, s.zBot), D2(-s.yi - lc, s.zBot), D2(-s.yi, s.zBot + lc), D2(-s.yi, 0), D2(-s.yr, 0), D2(-s.yr, s.zr),
+      D2(s.yr, s.zr), D2(s.yr, 0), D2(s.yi, 0), D2(s.yi, s.zBot + lc), D2(s.yi + lc, s.zBot) }, -s.xe, s.xe, false, "saddle");
+    double Lb = p("sdLegHalf"), run = (s.zLip - s.zBot) / Math.Tan(p("sdSkirtSlope") * Math.PI / 180);
+    foreach (int e in new int[] { 1, -1 })
+      PY(new double[][] { D2(e * Lb, s.zBot - 1), D2(e * Lb, s.zBot), D2(e * (Lb + run), s.zLip), D2(e * (s.xe + 1), s.zLip), D2(e * (s.xe + 1), s.zBot - 1) },
+        -s.yo - 1, s.yo + 1, true, e > 0 ? "skirt cut +x" : "skirt cut -x");
+    // rails inside the legs (as on the one-piece handle of Nov 28). Printed roof down, the 45 deg slope is the underside.
+    double pr = s.yi - s.hf - p("sdBossClr"), zT = -p("sdBossTop"), xr = p("sdBossHalf"), ld = p("sdBossLead");
+    foreach (int e in new int[] { 1, -1 }) {
+      string tg = e > 0 ? " +y" : " -y";
+      PZ(new double[][] { D2(-xr, e * (s.yi + 1.5)), D2(-xr, e * s.yi), D2(-xr + ld, e * (s.yi - pr)), D2(xr - ld, e * (s.yi - pr)), D2(xr, e * s.yi), D2(xr, e * (s.yi + 1.5)) }, s.zBot, zT + pr, false, "rail" + tg);
+      PX(new double[][] { D2(e * (s.yi - pr - 1), zT - 1), D2(e * s.yi, zT + pr), D2(e * (s.yi - pr - 1), zT + pr) }, -xr - 1, xr + 1, true, "rail slope" + tg);
+      PX(new double[][] { D2(e * (s.yi - pr - 0.5), s.zBot + lc + 0.5), D2(e * (s.yi - pr + lc + 0.5), s.zBot - 0.5), D2(e * (s.yi - pr - 0.5), s.zBot - 0.5) }, -xr - 1, xr + 1, true, "rail foot chamfer" + tg);
+    }
+    // sockets for the bail: tapered along the channel, parallel across it, right through the roof
+    double T = s.zt - s.zr, mo = p("sbMoat"), md = p("sbMoatD"), kd = p("sbKeyDepth"), rh = p("sbRibH"), hk = j.Wm / 2 - (s.zt - j.kh) * j.tn;
+    foreach (int e in new int[] { 1, -1 }) Socket(s, j, e * s.xl, e > 0 ? " +x" : " -x");
+    SlotY(s.xs, s.zi, p("sdSlotW"), p("sdSlotFloat"), -s.yo - 1, s.yo + 1, "M6 slots +x");
+    SlotY(-s.xs, s.zi, p("sdSlotW"), p("sdSlotFloat"), -s.yo - 1, s.yo + 1, "M6 slots -x");
+    Fil(2.0, "recess corners", V(0, s.yr, s.zr), V(0, -s.yr, s.zr));
+    Fil(1.0, "land corners", V(0, s.yi, 0), V(0, -s.yi, 0));
+    Fil(3.0, "roof corners", V(s.xe, s.yo, 3), V(s.xe, -s.yo, 3), V(-s.xe, s.yo, 3), V(-s.xe, -s.yo, 3));
+    ChamC(p("sbTopCham"), "roof top edge (on the bed)", V(0, s.yo, s.zt));
+    ChamE(p("bedChamSmall"), "leg foot chamfer", V(0, s.yo, s.zBot), V(0, -s.yo, s.zBot));
+
+    double W = p("lampWeightN") + p("frameWeightN"), fdS = p("insFlangeD"), kS = 100 * 3 * p("sdLegT") / (2 * p("sdInsDown") * p("sdInsDown"));
+    log.AppendLine(String.Format("  saddle base: {0:F1} long, {1:F1} wide over the legs, {2:F1} tall. PRINTS ROOF DOWN, no support. Roof {3:F1} thick over the recess (was {4:F1}): the socket needs the depth.", 2 * s.xe, 2 * s.yo, s.zt - s.zBot, T, p("sdRoofT")));
+    log.AppendLine(String.Format("  roof: lands {0:F1} wide on the lid each side; recess {1:F1} wide x {2:F1} high over hardware {3:F1} high ({4:F1} clear above), open at both ends", s.hl - s.yr, 2 * s.yr, s.zr, p("sdJunkH"), s.zr - p("sdJunkH")));
+    log.AppendLine(String.Format("  rails: {0:F2} proud, faces {1:F2} apart over flange faces {2:F2}: {3:F2} drawn clearance each side (0 = size on size, Robert's call Nov 28: an error of either sign bends the legs, so aim at none). Slides on over the end of the channel. Each 0.1 a side, tight or loose, bends a leg {4:F2} % (across the layers)",
+      pr, 2 * (s.yi - pr), 2 * s.hf, p("sdBossClr"), kS * 0.1));
+    log.AppendLine(String.Format("  sockets at x +/-{0:F2}: {1:F2} along the channel at the roof top, {2:F2} at the bottom ({3:F1} deg a side), {4:F2} across; {5:F1} of roof left beyond each to the end",
+      s.xl, j.Wm, j.Wm - 2 * T * j.tn, p("sbTaperDeg"), 2 * j.hy, s.xe - s.xl - j.Wm / 2 - mo));
+    log.AppendLine(String.Format("  sockets: key groove {0:F1} tall x {1:F1} deep in each tapered wall, {2:F1} to {3:F1} above the lid; mouth step {4:F1} wide x {5:F1} deep; 4 crush ribs {6:F2} proud on the parallel walls",
+      p("sbKeyH"), kd, j.kl, j.kh, mo, md, rh));
+    log.AppendLine(String.Format("  screws: M6 slots {0:F1} wide x {1:F1} tall at x +/-{2:F1}, centre {3:F1} below the lid top; leg {4:F1} + rail {5:F2} + 1/4 in washer ~1.6 -> M6 x 15 puts {6:F1} into the insert",
+      p("sdSlotW"), p("sdSlotW") + 2 * p("sdSlotFloat"), s.xs, -s.zi, p("sdLegT"), pr, 15 - p("sdLegT") - pr - 1.6));
+    double Ls = s.yi + s.yo, be = (s.xe - s.xl) + Ls / 2, mRoof = W / 2 / 4 * (Ls - 2 * j.hy / 2);
+    log.AppendLine(String.Format("  carried face down, {0:F0} N: roof between the legs {1:F1} MPa (along the strands)", W, mRoof / (be * T * T / 6)));
+    if (s.zr - p("sdJunkH") < 1.0) log.AppendLine("  !! recess is under 1 mm clear of the hardware on the lid");
+    if (zT + pr - p("sdLidClr") > s.zi + fdS / 2 - 0.5) log.AppendLine("  !! the rail tucks under the lid edge above the top of the insert flange");
+    if (s.xe - s.xl - j.Wm / 2 - mo < 6) log.AppendLine("  !! under 6 mm of roof beyond the socket");
+    if (j.kl < s.zr + 2 || j.kh > s.zt - 1.5) log.AppendLine("  !! key groove too close to the top or bottom of the socket");
+    saddleViews = true;
+    Finish(path, "lb_saddle_base", 0.15, 0.2, 0.35, imgDir, "*Isometric", 7);
+    saddleViews = false;
+  }
+  static void BuildBail(string path, string imgDir) {
+    if (!OpenOrNew(path)) return;
+    sgn = 1; Sd s = SbL(); Sb j = SbJ(s);
+    double dz = j.dz, X = s.xl + s.r, xin = s.xl - s.r, zTop = s.zc + s.r + dz, zGb = s.zc - s.r + dz, zLb = j.zPl + dz - 1, ch = p("sbBarCham");
+    // the U as a flat plate 2r thick, true arcs at the corners, then the long edges chamfered to an octagon
+    PY(new double[][] { D2(-X, zLb), D2(-X, zTop), D2(X, zTop), D2(X, zLb), D2(xin, zLb), D2(xin, zGb), D2(-xin, zGb), D2(-xin, zLb) }, -s.r, s.r, false, "bail");
+    Fil(s.R + s.r, "outside corners", V(X, 0, zTop), V(-X, 0, zTop));
+    Fil(s.R - s.r, "inside corners", V(xin, 0, zGb), V(-xin, 0, zGb));
+    ChamC(ch, "bar chamfers outside", V(0, s.r, zTop), V(0, -s.r, zTop));
+    ChamC(ch, "bar chamfers inside", V(0, s.r, zGb), V(0, -s.r, zGb));
+    // square plinth and wedge tenon on each leg
+    double tc = p("sbTipCham"), cc = p("sbCornerCut"), kd = p("sbKeyDepth"), hTip = j.Wm / 2 - (s.zt - j.zTip) * j.tn, hkl = j.Wm / 2 - (s.zt - j.kl) * j.tn;
+    foreach (int e in new int[] { 1, -1 }) Tenon(s, j, e * s.xl, e > 0 ? " +x" : " -x");
+    // lead-in on the two parallel faces of both tips (they meet the crush ribs first)
+    foreach (int b in new int[] { 1, -1 })
+      PX(new double[][] { D2(b * (s.r - tc - 0.5), j.zTip + dz - 0.5), D2(b * (s.r + 0.5), j.zTip + dz + tc + 0.5), D2(b * (s.r + 0.5), j.zTip + dz - 0.5) }, -X - 1, X + 1, true, b > 0 ? "tip lead +y" : "tip lead -y");
+
+    double W = p("lampWeightN") + p("frameWeightN"), d2 = 2 * s.r, wall = 2.6;
+    double Isq = Math.Pow(d2, 4) / 12, At = ch * ch / 2, Ioct = Isq - 4 * (ch * ch * ch * ch / 36 + At * Math.Pow(s.r - ch / 3, 2)), Zsolid = Ioct / s.r, Zshell = Zsolid * (1 - Math.Pow((d2 - 2 * wall) / d2, 4));
+    log.AppendLine(String.Format("  bail: octagonal bar {0:F1} across the flats (flats {1:F1}, chamfers {2:F1}); {3:F1} over the legs, hand opening {4:F1} x {5:F1} above the roof as drawn ({6:F2} x {7:F2} in). PRINTS LYING ON ITS SIDE, no support.",
+      d2, d2 - 2 * ch, ch, 2 * X, p("sdOpenL"), zGb - s.zt, p("sdOpenL") / 25.4, (zGb - s.zt) / 25.4));
+    log.AppendLine(String.Format("  bail: top of the grip {0:F1} above the lid as drawn; corners R {1:F1} outside, R {2:F1} inside", zTop, s.R + s.r, s.R - s.r));
+    log.AppendLine(String.Format("  tenons: {0:F1} wide tapering {1:F1} deg a side from {2:F1} above the roof, {3:F1} thick (parallel). No shoulder. Drawn {4:F1} above the CAD seat: tip {5:F1} above the recess ceiling, {6:F1} engaged, plinth top {7:F1} above the roof.",
+      d2, p("sbTaperDeg"), p("sbTaperAbove") + dz, d2, dz, j.zTip + dz - s.zr, j.eng, j.zPl + dz - s.zt));
+    log.AppendLine(String.Format("  tenons: each 0.1 of error on the width moves the seat {0:F2}; the tip reaches the recess ceiling only if the pair is {1:F2} looser than drawn. Across the channel: {2:F2} clear each side, less {3:F2} of crush rib.",
+      0.1 / (2 * j.tn), (j.zTip - s.zr) * 2 * j.tn, p("sbSockClrY"), p("sbRibH")));
+    double hB = s.zc - s.zt, mBase = 0.6 * W * hB / 2, fw = d2 - 2 * cc, fB = mBase / (2.0 / 3 * j.eng), pk = 2 * fB / (j.eng / 2 * fw);
+    log.AppendLine(String.Format("  carried face down, {0:F0} N: grip bar {1:F1} MPa (along the strands; shell only, 6 walls). Pull-out {2:F0} N a leg: on the epoxy keys alone {3:F2} MPa shear even seated 2 mm high (4 keys {5:F0} wide; grooves level as drawn, {4:F1} of overlap left at 2 mm high)",
+      W, W * p("sdOpenL") / 4 / Zshell, W / 2, W / (4 * (p("sbKeyH") - 2) * fw), p("sbKeyH") - 2, fw));
+    log.AppendLine(String.Format("  lifted with the lamp standing (pull along the bar): leg root {0:F1} MPa, now ALONG the strands; the wedge bears on the socket walls at {1:F1} MPa peak at rest, {2:F1} at 3 g (dry, before any glue)",
+      mBase / Zshell, pk, 3 * pk));
+    if (j.zTip + dz - s.zr < 0.5) log.AppendLine("  !! tenon tip within 0.5 of the recess ceiling as drawn");
+    if (j.eng < 7) log.AppendLine("  !! under 7 mm of tenon engaged");
+    if (s.R <= s.r + 2) log.AppendLine("  !! bend radius too tight for the bar");
+    saddleViews = true;
+    Finish(path, "lb_bail", 0.15, 0.2, 0.35, imgDir, "*Isometric", 7);
+    saddleViews = false;
+  }
+  // Fit coupons for the taper joint: one socket in a small slab, one tenon on a short stub of leg. Same code as the real
+  // parts, so what they do in the hand is what the handle will do. Print the slab ROOF FACE DOWN and the stub LYING ON
+  // ITS SIDE, as the real parts print.
+  static void BuildTestSocket(string path, string imgDir) {
+    if (!OpenOrNew(path)) return;
+    sgn = 1; Sd s = SbL(); Sb j = SbJ(s);
+    double c = s.xl, hw = p("sbTestHalf");
+    PZ(Rect(c - hw, -hw, c + hw, hw), s.zr, s.zt, false, "slab");
+    Socket(s, j, c, "");
+    Fil(3.0, "slab corners", V(c + hw, hw, s.zr + 3), V(c + hw, -hw, s.zr + 3), V(c - hw, hw, s.zr + 3), V(c - hw, -hw, s.zr + 3));
+    ChamC(p("sbTopCham"), "roof face edge (on the bed)", V(c, hw, s.zt));
+    log.AppendLine(String.Format("  socket coupon: {0:F0} square x {1:F1} thick, the roof-top face is the bed face. Socket {2:F2} at that face narrowing to {3:F2}, {4:F2} across, 4 crush ribs.", 2 * hw, s.zt - s.zr, j.Wm, j.Wm - 2 * (s.zt - s.zr) * j.tn, 2 * j.hy));
+    Finish(path, "lb_test_socket", 0.15, 0.2, 0.35, imgDir, "*Isometric", 7);
+  }
+  static void BuildTestTenon(string path, string imgDir) {
+    if (!OpenOrNew(path)) return;
+    sgn = 1; Sd s = SbL(); Sb j = SbJ(s);
+    double c = s.xl, dz = j.dz, zLb = j.zPl + dz - 1, zE = j.zPl + dz + p("sbTestStub"), ch = p("sbBarCham"), tc = p("sbTipCham"), zm = (zLb + zE) / 2;
+    PY(Rect(c - s.r, zLb, c + s.r, zE), -s.r, s.r, false, "stub of leg");
+    ChamE(ch, "bar chamfers", V(c + s.r, s.r, zm), V(c + s.r, -s.r, zm), V(c - s.r, s.r, zm), V(c - s.r, -s.r, zm));
+    Tenon(s, j, c, "");
+    foreach (int b in new int[] { 1, -1 })
+      PX(new double[][] { D2(b * (s.r - tc - 0.5), j.zTip + dz - 0.5), D2(b * (s.r + 0.5), j.zTip + dz + tc + 0.5), D2(b * (s.r + 0.5), j.zTip + dz - 0.5) }, c - s.r - 1, c + s.r + 1, true, b > 0 ? "tip lead +y" : "tip lead -y");
+    log.AppendLine(String.Format("  tenon coupon: the end of one bail leg with {0:F0} of octagonal bar on it. Drawn seat: plinth top {1:F1} above the roof face, tip {2:F1} short of the far face.", p("sbTestStub"), j.zPl + dz - s.zt, j.zTip + dz - s.zr));
+    log.AppendLine(String.Format("  WHAT TO MEASURE: push the stub home dry and measure roof face to plinth top. Drawn {0:F1}. Each 0.57 mm higher means the pair is 0.1 tighter on the width. Fine from {1:F1} to {2:F1}.", j.zPl + dz - s.zt, j.zPl - s.zt - 0.5, j.zPl + dz - s.zt + 2.5));
+    Finish(path, "lb_test_tenon", 0.15, 0.2, 0.35, imgDir, "*Isometric", 7);
+  }
+  // stand-in for the middle of the driver channel: lid, wall, the four insert flanges (no washers since Nov 28),
   // and one block for the hanger plate and its hardware. For the clash check only.
   static void BuildChanMock(string path, string imgDir) {
     if (!OpenOrNew(path)) return;
     sgn = 1; Sd s = SdL();
-    double ext = 130, fd = p("insFlangeD"), wt = p("sdWasherT"), wod = p("sdWasherD"), jy = s.hl - p("sdJunkIn"), jx = p("sdJunkLen") / 2;
+    double ext = 130, fd = p("insFlangeD"), jy = s.hl - p("sdJunkIn"), jx = p("sdJunkLen") / 2;
     PX(Rect(-s.hl, -p("sdSkirtH"), s.hl, 0), -ext, ext, false, "lid");
     PX(Rect(-s.hw, -p("sdWallDown"), s.hw, -p("sdSkirtH")), -ext, ext, false, "channel wall");
     PZ(Rect(-jx, -jy, jx, jy), 0, p("sdJunkH"), false, "hanger plate and hardware");
     double[][] at = new double[][] { new double[] { s.xs, s.zi, fd }, new double[] { -s.xs, s.zi, fd } };
-    double[][] atW = new double[][] { new double[] { s.xs, s.zi, wod }, new double[] { -s.xs, s.zi, wod } };
     CY(at, s.hw - 1, s.hf, false, "insert flanges +y");
     CY(at, -s.hf, -s.hw + 1, false, "insert flanges -y");
-    CY(atW, s.hf, s.hf + wt, false, "spacer washers +y");
-    CY(atW, -s.hf - wt, -s.hf, false, "spacer washers -y");
-    log.AppendLine(String.Format("  channel mock: lid {0:F2} wide, skirt {1:F1} (est.), wall {2:F2} wide, flange faces {3:F2} apart, washers out to {4:F2}", 2 * s.hl, p("sdSkirtH"), 2 * s.hw, 2 * s.hf, 2 * (s.hf + wt)));
+    log.AppendLine(String.Format("  channel mock: lid {0:F2} wide, skirt {1:F1} (est.), wall {2:F2} wide, flange faces {3:F2} apart, no washers", 2 * s.hl, p("sdSkirtH"), 2 * s.hw, 2 * s.hf));
     Finish(path, "lb_mock_channel", 0.75, 0.75, 0.75, imgDir, "*Isometric", 7);
   }
 
@@ -1156,7 +1344,21 @@ public static class Gen {
     sw.SetUserPreferenceToggle((int)swUserPreferenceToggle_e.swSTLDontTranslateToPositive, oldT);
   }
 
-  public static string Run(string dir, string what, string imgDir, string stlTag, string stlParts, string[] keys, double[] vals) {
+  // One SolidWorks, possibly several scripts at once (two Claude sessions, or a build and a close). They share the
+  // active document, the selection and the user preferences, so only one may run at a time. A named mutex does it:
+  // Windows frees it if this process dies, so it cannot go stale. Every project's scripts use the same name.
+  public static string Run(string dir, string what, string imgDir, string stlTag, string stlParts, string[] keys, double[] vals, int lockWaitS) {
+    System.Threading.Mutex mx = new System.Threading.Mutex(false, "Claude_SolidWorks_build");
+    DateTime t0 = DateTime.Now; bool got = false;
+    try { got = mx.WaitOne(TimeSpan.FromSeconds(lockWaitS)); } catch (System.Threading.AbandonedMutexException) { got = true; }
+    if (!got) return "!! another script held the SolidWorks build lock for " + lockWaitS + " s. Nothing was touched. Run again when it has finished.";
+    try {
+      double w = (DateTime.Now - t0).TotalSeconds;
+      string r = Run2(dir, what, imgDir, stlTag, stlParts, keys, vals);
+      return (w > 1 ? String.Format("  waited {0:F0} s for the SolidWorks build lock (another script was running)" + System.Environment.NewLine, w) : "") + r;
+    } finally { mx.ReleaseMutex(); }
+  }
+  static string Run2(string dir, string what, string imgDir, string stlTag, string stlParts, string[] keys, double[] vals) {
     P = new Dictionary<string, double>(); PKeys = new List<string>(keys);
     for (int i = 0; i < keys.Length; i++) P[keys[i]] = vals[i];
     try { sw = (SldWorks)Marshal.GetActiveObject("SldWorks.Application"); }
@@ -1179,6 +1381,10 @@ public static class Gen {
       if (what == "handleB") { sgn = -1; BuildHandle(dir + SEP + "lb_handle_B.SLDPRT", imgDir, "lb_handle_B"); }
       if (what == "bar") BuildBar(dir + SEP + "lb_handle_bar.SLDPRT", imgDir);
       if (what == "saddle") BuildSaddle(dir + SEP + "lb_saddle_handle.SLDPRT", imgDir);
+      if (what == "saddleBase") BuildSaddleBase(dir + SEP + "lb_saddle_base.SLDPRT", imgDir);
+      if (what == "bail") BuildBail(dir + SEP + "lb_bail.SLDPRT", imgDir);
+      if (what == "testSocket") BuildTestSocket(dir + SEP + "lb_test_socket.SLDPRT", imgDir);
+      if (what == "testTenon") BuildTestTenon(dir + SEP + "lb_test_tenon.SLDPRT", imgDir);
       if (what == "chanMock") BuildChanMock(dir + SEP + "lb_mock_channel.SLDPRT", imgDir);
       if (what == "mock") BuildMock(dir + SEP + "lb_mock_corner.SLDPRT", imgDir);
       if (what == "stl") ExportPrint(dir, stlTag, stlParts.Split(','));
@@ -1193,4 +1399,4 @@ $keys = @(); $vals = @()
 foreach ($prop in $params.PSObject.Properties) { $keys += $prop.Name; $vals += [double]$prop.Value }
 Add-Type -TypeDefinition $code -ReferencedAssemblies $refs
 foreach ($r in $refs) { [Reflection.Assembly]::LoadFrom($r) | Out-Null }
-[Gen]::Run($outDir, $What, $ImgDir, $StlTag, $StlParts, [string[]]$keys, [double[]]$vals)
+[Gen]::Run($outDir, $What, $ImgDir, $StlTag, $StlParts, [string[]]$keys, [double[]]$vals, $LockWaitS)
