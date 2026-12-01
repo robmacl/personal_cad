@@ -30,7 +30,8 @@ example the skill points to):
   and clash check, drawing script.
 - `<project>/` — the SLDPRT/SLDASM output and a `*_notes.txt` design-notes file saying what the
   numbers mean, what was checked and what was not.
-- `<project>/stl/` — dated print exports. `<project>/check/` — pictures and section drawings.
+- `<project>/stl/` — dated print exports, current ones only; `<project>/stl/superseded/` — the
+  old ones. `<project>/check/` — pictures and section drawings.
 
 The JSON and the script are the design; the SLDPRT is output and is rebuilt in place.
 
@@ -42,13 +43,21 @@ The JSON and the script are the design; the SLDPRT is output and is rebuilt in p
   the picture, run the clash check on the meshes, export under a new dated name (`_2026-11-25`,
   then `a`, `b`, ...), add a dated entry to the notes (what changed and why, CHECKED, NOT CHECKED,
   which file it supersedes), close the project's documents in SolidWorks. Never close or save his.
-- Tell him which print file is current every time one changes. Superseded exports stay on disk.
+- Tell him which print file is current every time one changes. A superseded export stays on disk
+  but moves to `stl/superseded/` in the same step, so `stl/` holds only what is current. Never
+  move or edit his slicer projects (`.3mf`).
+- When a printed feature is off by far more than a print can be (a 5.6 hole that measures 4.0),
+  find out which file was sliced before touching the design. A saved slicer project keeps the
+  model it was made with, whatever the project is called. (A cap reprinted on Dec 1 came from
+  the Nov 23 file inside a project named after a foot.) Give him a tell he can see on the part.
 - A dimension scaled off a photo is good to a couple of millimetres. Mark it as an estimate, give
   the feature float to match, and get the one caliper reading before a long print.
 - When his numbers don't close, suspect a misread before inventing geometry to explain it. (A
   channel width that would not close was a handwritten 3.32 read as 3.92.)
-- Before using a catalogue figure, work out what it is measured on. (The heat-set insert "hole
-  size" was the diameter at the narrow end of a tapered hole, not a drill size for a straight one.)
+- Before using a catalogue figure, read the page's own words on how it is used and get the part
+  measured, before reasoning from the numbers. (The heat-set insert hole was drawn wrong twice
+  from the hole diameter alone. The page said in one sentence: drill a straight hole, then taper
+  the top half. And the insert is not a plain cone: its widest knurls are near the middle.)
 - Before a long print, go back over every fit and ask what absorbs each uncertainty, in each
   direction. (The handle's screw slots had float up and down but almost none along the channel.)
 - When a dry fit misbehaves, find out what is touching what before prescribing. Pinched on its
@@ -133,10 +142,21 @@ Numbers that came out of the light box, to start from next time:
 
 - Everything closes in. Walls come out a little fat, inside corners bulge, and a face on the bed
   spreads. Chamfer hole mouths and edges that sit on the bed.
-- Heat-set inserts: the hole prints to size, tapered to match the insert, with a short straight
-  pocket below for the melt and a small chamfer on the mouth. No finish drilling. (M3 tapered,
-  6.4 long: 5.6 at the mouth to 4.7 at 6.4 deep, 8 degrees included; from the catalogue, not yet
-  confirmed against a measured insert.) Set the insert flush or a hair proud, never below the
+  That is a rule for slots and small holes. A 25 mm open socket with a tenon in it came out
+  loose, not tight (see the taper joint below). A plain 4.3 hole standing upright, mouth on the
+  bed, measured 4.0 at the mouth and 3.84 at the bottom.
+- Heat-set inserts: the hole prints to size, with a small chamfer on the mouth. No finish
+  drilling. For the M3 tapered insert (McMaster 94180A333, 6.4 long) the hole is the catalogue's:
+  straight 4.70 (No. 13) to 8 deep, opened at 8 degrees included over the top 3.2 only, 5.15 at
+  the mouth. The insert measures 4.86 at the narrow end and 5.56 over the widest knurls, which
+  sit about 2.8 below the flange top: 0.8 of bite there. Coupon `lb_test_insert` (three sizes,
+  Dec 1 2026, plain PETG, hole compensation 0.15 a side): Robert chose the hole 0.2 over the
+  catalogue (5.35 mouth, 4.90 straight, which gauged 4.93). Cold, the insert stood 2.5 proud with
+  the wide band partly in. That is `insHoleComp` 0.2 and the caps of Dec 1; not yet set hot.
+  The cap files from `_2026-12-01a` on also carry the print allowance in the drawing
+  (`printHoleComp` 0.15 a side, so 5.20 drawn to print 4.90): slicer hole compensation OFF.
+  (From Nov 25 to Dec 1 the taper wrongly ran the full length,
+  5.6 at the mouth: half the bite.) Set the insert flush or a hair proud, never below the
   face, so the mating part clamps on the brass and the screw cannot jack the insert out.
 - Print orientation is a strength decision: put bending along the strands. No snap fits or sprung
   legs that would bend across the layers; use flat legs, with a printed rail or land to take up
@@ -157,9 +177,30 @@ Numbers that came out of the light box, to start from next time:
   that a straight socket would need to be right). Draw the taper in plan so the nozzle traces it
   in X and Y and it is not stair-stepped in layers. No shoulder, so nothing can stop it short of
   wedging. Work out how far the seat moves for 0.1 mm of error (0.57 mm at 5 degrees a side) and
-  leave that travel free at both ends. Grooves across both faces key the glue. Untried as of
-  Nov 29 2026: the coupons have not been printed.
+  leave that travel free at both ends. Grooves across both faces key the glue. Tried on
+  coupons, Nov 29 2026: it locks dry on a hand push. Do not guess which way the print error
+  will go. I drew it expecting 0.2 tight on the width and the pair came 0.26 loose by hand,
+  0.38 tapped with a hammer, so it seated 3 mm deeper than drawn. Print the coupons, then correct
+  one part by the measured amount and leave the other alone. (Done on the tenon: the second
+  coupon seated 1.2 mm high of where the correction predicted, inside the travel. Expect the seat
+  to repeat to about a millimetre from print to print, and bias it high: a high tenon can be
+  filed down, one that goes through cannot be put back.)
 - Walls count for more than infill in bending: 6 walls and about 25% infill for load-bearing parts.
+- Robert may print with the slicer's X-Y hole compensation on (Bambu Studio: entered per side,
+  positive is bigger; from Dec 1 2026, for the insert holes). Ask which way a part will be
+  printed before trusting a fit calibrated on a coupon: the setting grows every closed opening
+  in a layer, square ones too. The handle's taper sockets were calibrated with it off and must
+  be printed with it off (0.15 a side would seat the bail 1.7 mm deeper).
+  The amount depends on the filament (his finding, Dec 1): unreinforced PETG needs 0.15 a side
+  to bring a 4.9 hole to size; carbon-fibre PETG prints crisp and to size with none. So a hole
+  is drawn for "comes out to size" and the print note says which setting goes with which filament.
+  Bambu Studio will not combine hole compensation with fuzzy skin (his finding, Dec 1). Then the
+  allowance goes into the drawing as its own parameter, per side, named for what it is, and the
+  print note says slicer compensation off. Never both: the hole comes out 0.3 too big.
+- Fuzzy skin moves the wall in and out by about its thickness setting, and "contour" means every
+  outside wall of the layer: slots, tongues and seats that are open at the layer edge get it too.
+  Keep it off fitting faces (paint it on the show faces only) or give those fits the extra room.
+  A fuzzy tongue can be filed; a fuzzy slot cannot.
 
 ## Bench
 

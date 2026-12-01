@@ -1399,3 +1399,384 @@ lock held by another process, gives up cleanly at -LockWaitS 3 and, at the defau
 and then runs. Close with nothing of ours open closed 0 and left Robert's 32 documents alone.
 NOT CHECKED: a real build since the change (the wrapper passes its arguments straight through);
 two real builds against each other.
+
+2026-11-29 later  COUPONS TRIED: THE JOINT LOCKS, BUT SEATS DEEP. TENON MADE FAT
+----------------------------------------------------------------
+Robert's readings on the coupons of Nov 28 (tenon tip standing OUT of the far face of the slab):
+  pushed home by hand       0.015 to 0.025 in   0.38 to 0.64 mm   "did not want to push or pull
+                                                                   out by hand"
+  tapped in with a hammer   0.040 to 0.050 in   1.02 to 1.27 mm
+It was drawn 2.2 SHORT of that face. So the pair seated 2.7 (hand) to 3.4 (tapped) deeper than
+drawn, which is 1.5 to 2.15 below size on size.
+
+What that says:
+- The taper self-locks at 5 degrees a side, dry, on a hand push. That was the open question.
+- My guess at the print error had the wrong sign. I drew the bail 1.2 up, expecting the pair to
+  come out 0.2 tight on the width. It came out 0.26 loose by hand and 0.38 tapped (0.57 of seat
+  per 0.1 of width). "Everything closes in" is a rule from slots and small holes; a 25 mm open
+  socket and a tenon whose faces are outside walls did not follow it. Which of the two parts is
+  off was not measured and does not need to be: the correction is on the pair.
+- Hammering buys 0.65 mm of travel over a hand push: that is the parts giving, 0.11 on the width.
+
+THE CHANGE. The tenon's two tapered faces move out 0.26 a side (sbTenonFat). That lifts the seat
+2.97 and puts it midway between the hand and the hammer readings at the position the bail is
+drawn in. EXPECTED NOW: tip 2.5 short of the far face by hand, 1.8 tapped (drawn 2.2); plinth top
+9.5 and 8.8 above the roof (drawn 9.2); glue grooves within 0.4 of level. The tapered faces now
+run out into the full width of the bar 1.2 above the roof (it was 4.2).
+THE SOCKET IS NOT TOUCHED: the saddle base and the socket coupon are the files of Nov 28.
+sbSeatHand -1.5 and sbSeatTap -2.15 record the readings (seat relative to size on size); the
+generator prints the expected seat from them. In CAD the fat tenon overlaps the socket by 0.16 a
+side at the drawn seat. That is on purpose: it is the measured looseness of the printed pair.
+
+CURRENT SET
+  lb_saddle_base_2026-11-28b.STL   unchanged, roof down
+  lb_bail_2026-11-29.STL           supersedes lb_bail_2026-11-28; lying on its side
+  lb_test_tenon_2026-11-29.STL     supersedes lb_test_tenon_2026-11-28; lying on its side
+  lb_test_socket_2026-11-28.STL    unchanged; the slab already printed is still the test piece
+Print the new tenon coupon (23 cm3) and try it in the slab in hand before the bail (139 cm3).
+Measure how far the tip is short of the far face: 0.5 to 4.7 short is fine.
+
+IF A BAIL OF NOV 28 IS EVER USED: it works. It sits 2.7 to 3.4 lower than drawn and its tips
+stand 0.4 to 1.3 out into the recess, where there is 1.7 over the hanger plate as the handle
+slides on. File the tips flush after the glue has set.
+
+GLUE-UP, amended: wet epoxy lubricates, so expect the seat nearer the hammer figure than the
+hand one. Push home, tap lightly, stop. Do not drive it: nothing but the taper stops it.
+
+CHECKED: bail and tenon coupon rebuilt as single bodies, no feature errors. Tenon read off both
+meshes at 1 mm below the roof face: 24.61 wide against a socket of 24.30, 0.155 a side, as
+intended. Clash: saddle base and bail against the channel stand-in 0; bail against saddle base
+48.5 mm3, all inside the two sockets (the fat faces and the crush ribs). Overhangs: bail 0,
+tenon coupon 0. Section drawing check/sections_saddle_twopiece.png.
+NOT CHECKED: nothing printed with the fat tenon. The readings are from one pair of coupons; the
+real base is a much bigger print than the slab and its sockets may come out differently. The two
+legs of the bail have to match the spacing of two sockets (139.3 apart), which a single coupon
+cannot show: 0.1 of mismatch seats both tenons 0.57 higher. Whether the crush ribs hold the
+stub from leaning was not reported.
+
+2026-11-29  HANDLE JOINT: SURFACE PREP FOR THE GLUE (no change to any part)
+----------------------------------------------------------------
+I told Robert in conversation to scuff the tapered faces with coarse paper. Withdrawn.
+- The tapered faces set the seat: 0.1 off the width is 0.57 of seat. Hand sanding them undoes
+  the correction made this morning, and unevenly.
+- The joint does not depend on adhesion. The epoxy keys cast in the grooves carry the pull-out.
+- Robert, on hearsay (not checked by either of us): SpaceX settled on a solvent wipe alone for
+  bonding carbon composite, acetone then IPA, because abrading helped on average but not
+  reliably, and sometimes made it worse.
+PREP: wipe tenons and sockets with IPA, let it flash off, keep fingers off the faces. NO ACETONE
+on these parts: it attacks PETG (crazing, and the wedge leaves the socket walls under stress).
+The frame glue-up notes above (abrade and IPA) are left as they are: there the bond is plain
+adhesion with no keys, one side is aluminium, and the fits are loose enough that sanding does
+not move anything.
+
+2026-11-29 evening  FAT TENON COUPON TRIED: SEATS HIGH OF THE PREDICTION, INSIDE THE RANGE (no change to any part)
+----------------------------------------------------------------
+Robert printed lb_test_tenon_2026-11-29 and pushed it by hand into the slab of Nov 28. It seats
+solidly. Measured up from the bottom of the hole (far face of the slab down to the tip):
+0.140 to 0.150 in, which is 3.56 to 3.81 mm short of the far face. (His first figure, by eye,
+was "about 3 mm".)
+- Predicted 2.5 short by hand, drawn 2.2, fine from 0.5 to 4.7. So it is 1.1 to 1.3 HIGH of the
+  prediction and about 1.5 above the drawn seat. 1.2 of seat is 0.21 on the width, 0.10 a side.
+- I cannot tell from one print of each whether that is my correction 0.1 a side too generous or
+  two prints of the same tenon differing by 0.1 a side. Either way it is the size of thing FDM
+  does, and it says the seat is good to about a millimetre from print to print, not better.
+- At the hand seat (3.7): plinth top 10.7 above the roof (drawn 9.2), 8.3 of the 12 engaged, glue
+  grooves 1.5 out of level in 5, so the epoxy keys overlap 3.5. About 2.7 of taper shows above
+  the roof before the full bar starts (drawn 1.2). Looks, not strength.
+- The first pair went 0.65 deeper when tapped. Tapped lightly, or with wet epoxy, expect about
+  3.0 short: 8.9 engaged, keys overlapping 4.2.
+NOT CORRECTED AGAIN, on purpose. 3.0 to 3.7 is the middle of the 0.5 to 4.7 range, where the
+drawn 2.2 was toward the deep end. And high is the side that can be fixed with a file: a tenon
+that sits too high comes down 0.57 for every 0.05 taken off each tapered face, while one that
+goes through the far face cannot be put back. sbTenonFat stays 0.26. sbSeatHand and sbSeatTap
+are left as the first readings; they are what the 0.26 was worked out from.
+
+CURRENT SET, unchanged: lb_saddle_base_2026-11-28b.STL (roof down), lb_bail_2026-11-29.STL
+(lying on its side). Neither needs support. Clear to print.
+
+IF THE REAL BAIL SITS TOO HIGH (tips more than 4.7 short of the recess ceiling by hand): a few
+strokes of a flat file across each of the four tapered faces, the same number on each, and try
+again. This is the one case where those faces get touched, and it is done dry, before any glue.
+
+NOT CHECKED: the slab had been hammered and cycled several times, so its crush ribs are
+flattened; fresh ribs in the real base may hold the bail a little higher by hand. The real base
+is a bigger print than the slab, and the real bail is a third print of the tenon. The spacing
+of the two legs against the two sockets (139.3) is still untried: 0.1 of mismatch seats both
+tenons 0.57 higher. This coupon was not tapped. Nothing is glued.
+So dry fit the real pair before mixing epoxy: tips 0.5 to 4.7 short of the recess ceiling, and
+the two legs within a millimetre of each other.
+
+2026-12-01  CORNER CAP INSERT HOLES STILL TOO SMALL: THE CAP PRINTED WAS THE NOV 23 FILE. INSERT COUPON ADDED
+----------------------------------------------------------------
+print file lb_test_insert_2026-12-01.STL (new). Corner caps unchanged: lb_corner_block_A/_B_2026-11-25b.
+Robert printed a corner cap "with the current design". The diffuser goes in nicely all the way.
+The insert holes are no good: narrow end of the insert 4.86, top of the hole 4.0, bottom of the
+hole 3.84, so about a millimetre of interference all the way down.
+WHAT I FOUND
+- The current cap files (11-25b) do carry the tapered hole. Read off both print files again:
+  6.34 at the face, 5.54 at 0.4 deep, 4.70 at 6.4 deep, straight 4.70 to 8.0.
+- 4.0 at the top and 3.84 at the bottom is 0.16 of taper in 8 mm. The drawn hole has 0.9 of
+  taper. It is what the plain 4.3 cylinder of the Nov 23 file does when it closes in by 0.3.
+- The slicer project saved at 11:47 today, stl/lb_foot_B_2026-11-24a.3mf, holds one object and
+  it is lb_corner_block_B_2026-11-23k.STL (608 facets; no ring at 0.4 or 6.4 deep, a straight
+  hole). The project is named after a foot but the part in it is the old cap.
+So the cap printed today is the Nov 23 design, not the current one. I infer that from the saved
+project and from the shape of his readings; I did not see the print. THE TELL, on the part: the
+current cap has a countersunk hole mouth about 6.3 across on the outside face, and a small round
+pocket in the inside corner of the sheet slot. The old one has neither.
+WHAT THIS MEANS FOR THE REST OF THAT CAP: the good diffuser fit was got with the OLD slot, 3.15
+wide, with the R1.0 fillet in the corner. The 11-25b slot is 3.50 and relieved, so it will be
+looser on the sheet than what he tried today. I am leaving 11-25b as it is: several caps of the
+first set pinched at 3.15, and a slot is left big. His to overrule.
+THE INSERT, measured at last: narrow end 4.86 (Robert). The Nov 25 entry said the catalogue
+reading holds if the narrow end is about 4.7 to 4.9. It holds. The knurled end is still not
+measured (expect 5.6 to 5.9).
+WHAT THE TAPERED HOLE WILL DO: never printed, so by sum only. If it closes in as the straight
+hole did (0.30 at the mouth, 0.46 at the bottom, on the diameter) a 4.86 narrow end stands 2.0
+to 3.1 into the 6.4 before it touches, and the bite is 0.45 to 0.6 on the diameter, in the range
+people use for heat-set inserts in prints. As drawn, with no closing in, it would drop 5.3. So I
+expect the current hole to be right or a little tight, and I am not moving it on a sum.
+THE COUPON  lb_test_insert  (generate -What testInsert)
+A bar 38 x 13, 11 tall as printed, three holes 12 apart, made by the same function as the cap's
+holes (InsHole; the cap now calls it too), mouths on the bed as in the cap, 3.5 of plastic beside
+the biggest (2.91 in the cap). One corner of the bar is cut off at 45 degrees to mark hole 1.
+  hole 1, cut-corner end: the hole in the 11-25b caps      5.60 -> 4.70   expect it to stand 2.0 to 3.1 in
+  hole 2, middle: every diameter +0.20                     5.80 -> 4.90   3.4 to 4.5
+  hole 3, far end: +0.40                                   6.00 -> 5.10   4.8 to 6.0
+PRINT: the face with the three hole mouths down. It loads lying on its side with the holes
+pointing sideways: lay it on the face with the holes. No support. 4.8 cm3.
+TRY: stand a cold insert, narrow end down, in each hole. Wanted: it drops in 2 to 4.5 mm on its
+own weight and stands up straight. Then heat one in: flush, and no ring of plastic thrown up
+proud of the face. Take the SMALLEST hole that starts by itself and sets clean.
+THEN: insHoleComp (new, 0.0) takes 0, 0.2 or 0.4 and the caps are rebuilt under a new date. If
+hole 1 wins, the 11-25b caps are already right and nothing changes.
+FOR THE CAP IN HAND (the Nov 23 one), if it is to be used: step drill with the stop bushing,
+3/16 (4.76) to 8 deep, then 13/64 (5.16) to 3 deep, then touch the mouth with 7/32 (5.56). That
+follows the taper to within 0.2. Otherwise it is scrap for this purpose.
+CHECKED: coupon one body, no feature errors; all three holes read off the print file (6.34 /
+5.54 / 4.70, 6.54 / 5.74 / 4.90, 6.74 / 5.94 / 5.10 at the face, 0.4 and 6.4 deep). Overhang
+only the three hole ceilings (56 mm2 at 8.0, bridged, as in the cap). Both caps rebuilt through
+the new function: same facet count (968), same volume (19222.84 mm3) and same box as the 11-25b
+print files, so no new cap export.
+NOT CHECKED: nothing printed with the tapered hole. How Robert measured the bottom of a blind
+hole is not known to me; inside caliper jaws read small in a 4 mm hole. The knurled end of the
+insert. SolidWorks was not running; I started it, built, and closed these three documents.
+
+2026-12-01 later  SUPERSEDED PRINT FILES MOVED TO stl/superseded (Robert's decision; no part changed)
+----------------------------------------------------------------
+So that an old file cannot be picked by mistake again, stl/ now holds only what is current, and
+the 21 superseded exports are in stl/superseded/. Nothing was deleted or renamed. Earlier entries
+in these notes name old files as "stl/lb_...": those are now under stl/superseded/.
+IN stl/ NOW
+  lb_corner_block_A / _B _2026-11-25b    corner caps
+  lb_bracket_A / _B _2026-11-24a         brackets
+  lb_foot_A / _B _2026-11-24a            feet
+  lb_saddle_base_2026-11-28b             handle, base
+  lb_bail_2026-11-29                     handle, bail
+  lb_test_socket_2026-11-28, lb_test_tenon_2026-11-29, lb_test_insert_2026-12-01    coupons
+  lb_spacer_2026-11-23                   the only version; the longer channels replaced it, kept as the fallback
+  lb_fit_gauge_2026-11-23 (STL and jpg)  the only version; it has done its job
+  handle.3mf, lb_foot_B_2026-11-24a.3mf  Robert's slicer projects, not touched. The second one still
+                                         holds the Nov 23 cap, whatever its name says.
+MOVED: corner caps 11-23k, 11-25, 11-25a (both hands); brackets 11-23k; feet 11-23m; the two-cheek
+handle lb_handle_A / _B 11-23; all five one-piece lb_saddle_handle files; lb_saddle_base 11-28 and
+11-28a; lb_bail 11-28; lb_test_tenon 11-28.
+A slicer project made from a moved file still opens (it carries its own copy of the model); only
+"reload from disk" in it will not find the file.
+FROM NOW ON: when an export supersedes another, the old one goes to stl/superseded/ in the same step.
+
+2026-12-01 later  INSERT MEASURED ACROSS THE KNURLS; ROBERT WILL CORRECT HOLE SIZE IN THE SLICER (no part changed)
+----------------------------------------------------------------
+Robert: the widest knurled band is 5.56 dia, larger than the top flange. Narrow end 4.86 (above).
+- I had guessed 5.6 to 5.9 for the knurled end. 5.56 is just under it.
+- 5.56 - 4.86 = 0.70, which at 8 deg included is 5.0 mm of taper: an 8 deg insert, tapered over
+  5 of its 6.35. So the hole's angle is right.
+- Against the catalogue hole (5.60 at the mouth, 4.70 at 6.4 deep) the narrow end bites 0.16 on
+  the diameter. The widest band bites 0.16 if it sits 1.4 below the face and nothing if it sits
+  at the face; where it sits along the insert is NOT measured. A cold insert in a hole that is
+  truly to size stands about 1.1 proud (0.16 at 0.14 per mm) and is pressed that far when hot.
+  That is the "starts down the hole with minimal pressure" Robert described.
+ROBERT'S DECISION: correct the hole size in the slicer, on the strength of the straight hole
+that should have been 4.3 and measured 3.84 (4.0 at the mouth). That is 0.30 to 0.46 small on
+the diameter. Bambu Studio's X-Y hole compensation is entered per side, positive is bigger
+(Bambu wiki; not tried by either of us), so the reading asks for 0.15 to 0.23.
+MY ADVICE, given to him: start at 0.15. A hole a little small still works (more bite, the insert
+stands prouder cold); a hole too big leaves an insert that spins, and that cannot be put back.
+insHoleComp stays 0.0: the drawing stays the catalogue hole and the printer's error is corrected
+at the printer. Do not use both.
+THE COUPON WITH THE CORRECTION ON: hole 1 (cut-corner end) is the test. Wanted: a cold insert
+stands 1 to 2.5 proud of the face and upright. Holes 2 and 3 are then bigger than the catalogue
+and should be loose; they show what too big looks like. The straight pockets at the bottom of
+the holes are drawn 4.70, 4.90 and 5.10, which drill shanks can gauge (#13 = 4.70, 3/16 = 4.76).
+WARNING, THE HANDLE: the correction grows every closed opening in a layer, square ones too. The
+two sockets in the saddle base are such openings. 0.15 a side makes each socket 0.30 wider,
+which seats the bail 1.7 deeper (0.57 per 0.1); 0.23 a side, 2.6 deeper. The seat was calibrated
+on coupons printed WITHOUT it: expected tip 3.0 to 3.7 short, limit 0.5. So the saddle base is
+printed without the correction, as the slab was. Screw holes and M6 slots only get roomier.
+The sheet slot and the tongues of the corner cap are open at the edge of each layer, not closed
+openings, so they should not move; not checked in the slicer.
+NOT CHECKED: any of this in print. Where the widest band sits along the insert.
+
+2026-12-01 later still  INSERT HOLE REDRAWN FROM McMASTER'S PAGE: STRAIGHT, TAPERED ON THE TOP HALF ONLY
+----------------------------------------------------------------
+print file lb_test_insert_2026-12-01a.STL (supersedes lb_test_insert_2026-12-01, now in stl/superseded).
+NO NEW CAP FILE YET: the caps wait for the coupon. Do not print lb_corner_block_*_2026-11-25b meanwhile.
+Robert asked for McMaster's drawing of 94180A333, and gave where the widest knurled band is: the
+third feature down, centred about 2.8 below the top of the flange, about 1.2 wide.
+THE DRAWING (mcmaster.com/94180A333, read in the browser Dec 1): 5.56 max diameter, 6.35 long,
+4.83 at the narrow end, M3 x 0.5. Notes: hole taper angle 8 deg, minimum material thickness
+7.12, maximum hole diameter 0.185 in, drill bit No. 13. Robert's 5.56 and 4.86 agree with it.
+THE PAGE TEXT, which I had not used: "Use a drill bit to create a straight hole, then taper the
+top half." So the hole is a No. 13 (4.70) hole all the way down, opened at 8 deg over the top
+half only: 5.15 at the mouth, not 5.60.
+MY ERROR OF NOV 25, corrected: I ran the taper the whole length of the insert, reasoning from the
+two catalogue sizes. That hole is 5.21 where the widest knurls end up: 0.35 of bite on the
+diameter, and a mouth wider than the flange. The catalogue hole is 4.76 there: 0.80 of bite.
+This morning's sum (0.16 of bite, insert standing 1.1 proud) treated the insert as a plain cone
+and is withdrawn with it. The 11-25b caps, printed with no slicer correction, would have closed
+in to about the right bite by accident; printed to size they would hold the insert by half.
+THE HOLE NOW (InsHole, shared by cap and coupon): mouth chamfer 0.4; 8 deg included from 5.15
+at the mouth to 4.70 at 3.2 deep (insTaperLen, new); straight 4.70 to 8.0 deep. insHoleComp 0.
+THE INSERT, in the parameters for the reports: insNarrowD 4.86, insKnurlD 5.56, insKnurlC 2.8,
+insKnurlW 1.2 (Robert's readings; the last two are "about").
+THE COUPON, same bar, same cut-off corner, three holes of the new shape:
+                                 printed to size           printed 0.30 small        printed 0.46 small
+  hole 1, cut corner  5.15/4.70  in 2.1, knurl bite 0.80   will not start, 1.10      will not start, 1.26
+  hole 2, middle      5.35/4.90  in 3.0, bite 0.60         in 1.3, bite 0.90         in 0.2, bite 1.06
+  hole 3, far end     5.55/5.10  in 3.0, bite 0.40         in 2.8, bite 0.70         in 1.6, bite 0.86
+("in" = how far a cold insert goes by its own weight; bite on the diameter at the widest knurls.)
+WANTED: the insert goes in 2 to 3 mm cold and stands straight; knurl bite 0.5 to 0.9; set hot,
+it ends flush with no ring of plastic thrown up. So with Robert's slicer correction on, hole 1 or
+hole 2; with it off, hole 3. Take the smallest hole that starts by itself and sets clean.
+PRINT: hole mouths down on the bed (it loads lying on its side: lay it on the face with the
+holes). No support. 4.9 cm3. Print it with the slicer settings the caps will be printed with.
+THEN: tell me the hole and whether the correction was on; insHoleComp takes 0, 0.2 or 0.4 and the
+caps are exported under a new date. The cap SLDPRTs are already rebuilt with the new hole at
+comp 0; no print file has it yet.
+CHECKED: coupon one body, no feature errors; holes read off the print file: 5.89 / 5.09 / 4.70,
+6.09 / 5.29 / 4.90, 6.29 / 5.49 / 5.10 at the face, 0.4 and 3.2 deep, straight to 8.0. Overhang
+only the three hole ceilings. Both caps rebuilt: one body, no errors, no warnings, 3.14 of plastic
+front and back of the mouth (was 2.91), holes read 5.89 / 5.09 / 4.70 on hand A.
+NOT CHECKED: nothing printed. "Top half" is taken as half the insert's 6.4. Diameter of the first
+knurled band and of the flange not measured. The bite figures assume the flange ends flush.
+
+2026-12-01 afternoon  INSERT COUPON READ: THE MIDDLE HOLE. CAPS REDRAWN TO IT
+----------------------------------------------------------------
+print files lb_corner_block_A_2026-12-01.STL, lb_corner_block_B_2026-12-01.STL
+(supersede lb_corner_block_*_2026-11-25b, now in stl/superseded; those had the full-length taper).
+ROBERT'S RESULT on lb_test_insert_2026-12-01a, plain (unreinforced) PETG, Bambu X-Y hole
+compensation 0.15 a side: the middle hole (hole 2, drawn 5.35 at the mouth, 4.90 straight) "seems
+good". Cold, the widest knurled band is partly engaged and the insert stands 2.46 proud. The
+bottom of that hole takes a 4.93 gauge pin.
+WHAT THAT SAYS:
+- 4.93 against 4.90 drawn: with 0.15 a side in this filament the hole prints to size (0.03 over).
+  The same setting would have left the Nov 23 hole (4.3 drawn, 3.84 measured) about 0.16 small,
+  so the closing-in is not one number; it is right here, on this hole, which is what matters.
+- 2.46 proud of a 6.35 insert is 3.9 in. I predicted 3.0 for a hole printed to size: that sum
+  stopped the leading edge of the wide band at the face, and took no account of the mouth
+  chamfer (worth 0.27) or of a finger's push. 0.9 further in is the band partly entered, as he
+  saw. It leaves 2.5 of travel to melt in, which is about what the taper is for.
+- Bite at the widest knurls, by the drawing: 0.60 on the diameter (0.57 with the hole 0.03 over).
+  The narrow end (4.86) is clear in the 4.93 hole by 0.07, so all the grip is on the knurls;
+  the catalogue hole would also squeeze the barrel by 0.16. Less than the catalogue's hold, enough
+  for M3 screws on a corner cap. His judgment on the coupon decides it.
+ROBERT, on the compensation: it depends on the filament. Carbon-fibre PETG prints crisp and to
+size with none; unreinforced PETG needs the 0.15.
+CHANGED: insHoleComp 0 -> 0.2. Nothing else. Both caps rebuilt, exported, the 11-25b pair moved.
+So the cap file is drawn 0.2 over the catalogue hole AND is meant to be printed with the slicer
+setting that makes holes come out to size in that filament: 0.15 a side in plain PETG, none in
+carbon-fibre PETG. (This morning's "do not use both" assumed the catalogue hole would be the one.)
+PRINT: as before. Standing on the outside face (the face with the two insert holes), 53 tall.
+Support under the side tongue only (it hangs 4.3 above the bed for 30 mm), with interface
+filament if handy: that face is epoxied to the channel web. Plain PETG, 4+ walls. Print ONE
+cap and set its inserts before the rest.
+TELL, to know the right file was sliced: the shank of a 3/16 drill (4.76) drops to the bottom of
+the hole, 8 deep. In the Nov 23 cap (hole 4.0) it will not enter.
+THE CAPS IN HAND (Nov 23 file, holes 4.0 / 3.84): drilled, they can be the catalogue hole, since
+a drilled hole is to size: 3/16 (4.76; No. 13 is 4.70) to 8 deep, then 13/64 (5.16) 3 deep.
+Not tried. Those caps have the 3.15 sheet slot, which he found a nice fit on his sheet.
+CHECKED: both caps one body, no feature errors, no warnings. Holes read off both print files:
+6.09 at the face, 5.29 at 0.4 deep, 4.90 at 3.2, 4.90 at 8.0, both holes, both hands. Against the
+build of this morning (same cap, comp 0): same triangle count, 24.5 mm3 less plastic, every
+changed vertex inside the box round the two holes; nothing else moved. 3.04 of plastic front and
+back of the mouth (was 3.14), 7.2 beyond the hole end. Overhangs as before: the tongue and the two
+hole ceilings. Light-box documents closed.
+NOT CHECKED: an insert set hot in the middle hole (he reported the cold fit). The mock-corner
+clash check was not rerun: only the holes changed. That the sheet slot and tongues are untouched
+by the hole compensation (they are open at the layer edge, so they should be) not looked at in
+the slicer. A carbon-fibre PETG print of this hole. The sheet slot in this file is 3.50 with the
+corner relief; the cap he tried on the sheet was the Nov 23 one at 3.15.
+
+2026-12-01 late afternoon  HOLE ALLOWANCE MOVED FROM THE SLICER INTO THE DRAWING (FUZZY SKIN)
+----------------------------------------------------------------
+print files lb_corner_block_A_2026-12-01a.STL, lb_corner_block_B_2026-12-01a.STL
+(supersede lb_corner_block_*_2026-12-01 of this afternoon, now in stl/superseded).
+PRINT THESE WITH THE SLICER'S X-Y HOLE COMPENSATION OFF (0). Plain PETG.
+WHY: Robert wants fuzzy skin on the caps and Bambu Studio will not combine it with X-Y hole
+compensation. He asked for the 0.15 on the radius to be put in the CAD.
+CHANGED: new parameter printHoleComp 0.15 (per side, what the print closes a hole in by in plain
+PETG). The cap's two insert holes are drawn insHoleComp + 2 x printHoleComp = 0.50 over the
+catalogue hole on every diameter, mouth chamfer included, which is what the slicer setting did
+to the coupon's middle hole:
+                      at the face   0.4 deep   3.2 to 8.0 deep
+  wanted (coupon)        6.09         5.29         4.90      (gauged 4.93 on the coupon)
+  drawn in 12-01a        6.39         5.59         5.20
+insHoleComp stays 0.2: it is the hole wanted, printHoleComp is the printer. For carbon-fibre
+PETG (prints to size, Robert) set printHoleComp 0 and export again; do not print 12-01a in it.
+Only the cap takes it. The coupon function is unchanged: its three sizes are the sizes wanted,
+and the coupon in hand was corrected in the slicer, which comes to the same hole.
+NOT THE SAME THING IN EVERY CASE: the slicer grows a hole by moving its outline 0.15; for a round
+hole on the build axis that is exactly 0.30 on the diameter, at every depth. So the two are
+equivalent here. The other half of the assumption is that fuzzy skin leaves the hole alone
+(mode "Contour", not "Contour and hole" or "All walls").
+FUZZY SKIN AND THE FITS (not asked, but it bears on this print): "Contour" is the outside wall of
+each layer, and on this cap, standing on its outside face, the sheet slot and both tongues are
+part of that outside wall. Fuzzy skin moves the wall in and out by about its thickness setting
+(Prusa's and Orca's pages say so; Bambu's does not give the figure; default 0.3). The sheet has
+0.30 a side in its slot and tongue + sheet have 0.25 to 0.45 in all in the channel. So fuzz on
+those faces can use up the whole clearance. Keep it to the faces that show (paint it, if his
+version has the fuzzy-skin paint tool), or try one cap on the sheet and a channel before
+printing four. A fuzzy tongue can be filed; the 3.5 slot cannot.
+TELL: 3/16 drill shank (4.76) drops to the bottom of the hole, as for 12-01. If a cold insert
+drops in until less than about 1.5 stands proud, the hole got both corrections (5.2 straight).
+CHECKED: both caps one body, no feature errors. Holes read off both print files: 6.39 / 5.59 /
+5.20 / 5.20 at the face, 0.4, 3.2 and 8.0 deep, both holes, both hands. Against the 12-01 build:
+same triangle count, 38.7 mm3 less, every changed vertex inside the box round the two holes.
+2.89 of plastic front and back of the mouth as drawn (3.04 as it should print), 7.2 beyond the
+hole end. Overhangs as before. Light-box documents closed.
+NOT CHECKED: nothing printed with the allowance in the drawing. That the print closes a 5.20 hole
+by the same 0.30 as it closed the 4.90 one (the Nov 23 hole closed by 0.30 to 0.46). An insert
+set hot. Fuzzy skin on this part at all: what it does to the slot, the tongues, the bed face
+and the hole mouths. Clash check not rerun (holes only).
+
+ROBERT, same day, on the fuzzy skin: he PAINTS it on the visible surfaces only. Point distance 0.5,
+skin thickness 0.2, the other fuzzy settings at Bambu Studio's defaults. So the sheet slot, the
+tongues and the insert holes are plain walls and the worry above does not arise, provided the
+paint stops short of them. The bed face (bracket and foot seat on it, over the inserts) is a
+bottom surface, not a wall, and gets no fuzz. A painted face can stand up to about 0.2 further
+out than drawn. NOT CHECKED: any of it in print.
+
+2026-12-01 end of day  HANDLE: READY TO PRINT. ROBERT'S SLICER PROJECT READ (no change to any part)
+----------------------------------------------------------------
+Robert asked whether the handle parts are ready. They are, and have been since Nov 29: nothing
+today touched them. lb_saddle_base_2026-11-28b.STL (roof down) and lb_bail_2026-11-29.STL (lying
+on its side), no support for either, slicer hole compensation OFF, the filament the taper
+coupons were printed in.
+I read his stl/handle.3mf as saved this morning (read only; a .3mf is a zip):
+- the two models in it are those two files; base roof down; bail on its side (the other side
+  from the one I named, which makes no difference: the bail's print file is its own mirror in y).
+- both parts on filament 1, Generic PETG. X-Y hole compensation 0. 6 walls, 25% infill. 0.2 layers.
+- fuzzy skin painted on both parts (0.2 thick, 0.5 point distance). By whole triangles: on the
+  base, the two end faces, the outer faces of both legs and the chamfers; nothing on the socket
+  walls, the inside faces of the legs, the rails or the land. On the bail, nothing below z 28
+  except three long triangles on one flat side face that reach down to 9.2; that face is
+  horizontal in the print, where fuzzy skin does nothing, and the tapered faces of both tenons
+  are unpainted. I cannot see inside a partly painted triangle.
+- SUPPORT IS SWITCHED ON in that project: tree (auto). Neither part needs any. The sockets have
+  small ledges facing the bed (the glue grooves), and a tree started in a socket would scar the
+  faces the seat depends on. Switch support off for this plate, or look at the preview and see
+  that nothing grows inside the two sockets.
+NOT CHECKED: the sliced result (the project holds no sliced plate). Which filament the coupons
+were printed in. The open items of Nov 29 stand: the real pair is a new print of both halves,
+the leg spacing against the sockets is untried, nothing is glued. Dry fit before epoxy: tips
+0.5 to 4.7 short of the recess ceiling, the two legs within a millimetre of each other.

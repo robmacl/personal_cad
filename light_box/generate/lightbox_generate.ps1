@@ -1,6 +1,6 @@
 # Generates the light box v2 printed parts in a running SolidWorks session.
 #
-#   powershell -ExecutionPolicy Bypass -File lightbox_generate.ps1 [-What gauge|blockA|blockB|bracketA|bracketB|footA|footB|spacer|handleA|handleB|bar|saddle|saddleBase|bail|testSocket|testTenon|chanMock|mock|housing|diffuser|chanSide|chanEnd|assembly] [-ImgDir <dir>]
+#   powershell -ExecutionPolicy Bypass -File lightbox_generate.ps1 [-What gauge|blockA|blockB|bracketA|bracketB|footA|footB|spacer|handleA|handleB|bar|saddle|saddleBase|bail|testSocket|testTenon|testInsert|chanMock|mock|housing|diffuser|chanSide|chanEnd|assembly] [-ImgDir <dir>]
 #   powershell -ExecutionPolicy Bypass -File lightbox_generate.ps1 -What stl -StlTag <tag> [-StlParts a,b,...]
 #
 # The second form writes fine STL print files to ../stl/lb_<part>_<tag>.STL.
@@ -425,13 +425,20 @@ public static class Gen {
     PZ(ell, a.zLip, a.zTop, false, "lip");
     // M3 heat-set inserts, in from the outside face: along the build direction of the print, the good way for an insert
     double sp = p("brkScrewSpan") / 2;
-    // The hole is TAPERED to match the insert (8 deg included) and prints to size: no drilling. insHoleBotD is the diameter at the
-    // depth of the insert's narrow end (McMaster's "hole" figure), the mouth is wider by the taper over the insert length, then a
-    // short straight pocket below for the melt. A 45 deg chamfer on the mouth takes the first-layer squash (the mouth is on the bed).
-    { double il = p("insLen"), rb = p("insHoleBotD") / 2, tn = Math.Tan(p("insTaperDeg") / 2 * Math.PI / 180), rt = rb + il * tn, mc = p("insMouthCham"), dp = p("pilotDepth");
-      double[][] prof = { new double[] { a.bumpX + 1, rt - mc * tn + mc + 1 }, new double[] { a.bumpX - mc, rt - mc * tn }, new double[] { a.bumpX - il, rb }, new double[] { a.bumpX - dp, rb } };
-      RevCutX(a.yi - sp, a.zScrew, prof, "insert hole 1");
-      RevCutX(a.yi + sp, a.zScrew, prof, "insert hole 2");
+    // The hole is McMaster's for 94180A333, as their page words it (read Dec 1 2026): "Use a drill bit to create a straight hole,
+    // then taper the top half", drill No. 13, taper 8 deg. So: straight insHoleBotD (4.70) all the way down, opened at 8 deg
+    // included over the top insTaperLen (3.2, half the insert) to 5.15 at the mouth. From Nov 25 to Dec 1 the taper ran the whole
+    // length of the insert (5.60 at the mouth), which left the knurls about half the bite. A 45 deg chamfer on the mouth takes
+    // the first-layer squash (the mouth is on the bed).
+    // insHoleComp is added to every diameter of the hole: the size the hole should COME OUT, over the catalogue hole (0.2: the
+    // coupon's middle hole, Dec 1 2026). printHoleComp is what the print closes a hole in by, per side: drawn that much bigger
+    // again, in place of the slicer's X-Y hole compensation (which Bambu Studio will not combine with fuzzy skin). 0.15 a side
+    // is plain PETG; carbon-fibre PETG wants 0. With it in the drawing the slicer's hole compensation must be OFF.
+    { double pc = 2 * p("printHoleComp"), cmp = p("insHoleComp") + pc, il = p("insTaperLen"), rb = (p("insHoleBotD") + cmp) / 2, tn = Math.Tan(p("insTaperDeg") / 2 * Math.PI / 180), rt = rb + il * tn, mc = p("insMouthCham"), dp = p("pilotDepth");
+      InsHole(a.bumpX, a.yi - sp, a.zScrew, cmp, "insert hole 1");
+      InsHole(a.bumpX, a.yi + sp, a.zScrew, cmp, "insert hole 2");
+      if (cmp != 0) log.AppendLine(String.Format("  insert holes: every diameter drawn {0:F2} over the catalogue hole: {1:F2} wanted (insHoleComp) + {2:F2} for the print closing in (printHoleComp {3:F2} a side)", cmp, cmp - pc, pc, pc / 2));
+      if (pc != 0) log.AppendLine(String.Format("  insert holes: SLICER X-Y HOLE COMPENSATION OFF for this file. Expected as printed: {0:F2} straight; drawn {1:F2}", p("insHoleBotD") + cmp - pc, p("insHoleBotD") + cmp));
       double wall = Math.Min(a.zScrew - rt - a.zRearOut, a.zSeat - a.zScrew - rt);
       log.AppendLine(String.Format("  insert holes: tapered {0:F1} deg, {1:F2} dia at the mouth to {2:F2} at {3:F1} deep, then straight to {4:F1}; mouth chamfer {5:F1}; print to size, no drilling",
         p("insTaperDeg"), 2 * rt, 2 * rb, il, dp, mc));
@@ -1121,20 +1128,29 @@ public static class Gen {
   // that look along the channel (drawn in plan when the bail lies down, so the taper comes from XY motion) and
   // parallel on the other two. It goes into a tapered socket through the roof. There is NO shoulder: the taper is the
   // only stop, so a size error becomes a seating height and nothing has to be held close.
-  // Same frame as the one-piece handle. The bail is drawn sbSeatUp above the CAD-nominal seat, which is where parts
-  // that have closed in a little are expected to stop.
+  // Same frame as the one-piece handle. The bail is drawn sbSeatUp above the CAD-nominal seat. That was a guess that the
+  // parts would close in. The coupons of Nov 29 said the opposite: the printed pair seats sbSeatHand (pushed by hand) to
+  // sbSeatTap (tapped with a hammer) relative to size on size, both well BELOW it. So the tenon's tapered faces are
+  // drawn sbTenonFat a side fat, which puts the real seat back where the bail is drawn. The socket is as the coupon.
   static double[] D2(double a, double b) { return new double[] { a, b }; }
   static Sd SbL() { Sd s = SdL(); s.zt = s.zr + p("sbRoofT"); s.zc = s.zt + p("sdOpenH") + s.r; return s; }
-  class Sb { public double tn, Wm, zTip, zTap, zPl, dz, hy, kl, kh, eng; }
+  class Sb { public double tn, Wm, zTip, zTap, zPl, dz, hy, kl, kh, eng, fat; }
   static Sb SbJ(Sd s) {
     Sb j = new Sb();
     j.tn = Math.Tan(p("sbTaperDeg") * Math.PI / 180);
     j.Wm = 2 * s.r - 2 * p("sbTaperAbove") * j.tn;                                  // socket width along the channel at the roof top
     j.zTip = s.zr + p("sbTipUp"); j.zTap = s.zt + p("sbTaperAbove"); j.zPl = s.zt + p("sbPlinthH");   // tenon heights at the CAD-nominal seat
-    j.dz = p("sbSeatUp"); j.hy = s.r + p("sbSockClrY");
+    j.dz = p("sbSeatUp"); j.hy = s.r + p("sbSockClrY"); j.fat = p("sbTenonFat");
     j.kl = s.zr + p("sbKeyUp"); j.kh = j.kl + p("sbKeyH");
     j.eng = s.zt - (j.zTip + j.dz);
     return j;
+  }
+  static void SeatLog(Sd s, Sb j) {
+    double up = j.fat / j.tn, tH = p("sbTipUp") + up + p("sbSeatHand"), tT = p("sbTipUp") + up + p("sbSeatTap"), dr = j.zTip + j.dz - s.zr;
+    log.AppendLine(String.Format("  seat: tapered faces drawn {0:F2} a side fat of the socket at the drawn seat (an overlap in CAD, on purpose), which lifts the seat {1:F2}. Coupons of Nov 29, tenon not fat: tip {2:F2} out of the far face by hand, {3:F2} tapped.",
+      j.fat - j.dz * j.tn, up, -(p("sbTipUp") + p("sbSeatHand")), -(p("sbTipUp") + p("sbSeatTap"))));
+    log.AppendLine(String.Format("  seat: EXPECTED NOW: tip {0:F1} short of the far face by hand, {1:F1} tapped (drawn {2:F1}); plinth top {3:F1} and {4:F1} above the roof (drawn {5:F1}); glue grooves out of level by {6:F1} and {7:F1} of {8:F0}.",
+      tH, tT, dr, j.zPl + j.dz - s.zt + tH - dr, j.zPl + j.dz - s.zt + tT - dr, j.zPl + j.dz - s.zt, Math.Abs(tH - dr), Math.Abs(tT - dr), p("sbKeyH")));
   }
   static void Socket(Sd s, Sb j, double c, string tg) {
     double T = s.zt - s.zr, mo = p("sbMoat"), md = p("sbMoatD"), kd = p("sbKeyDepth"), rh = p("sbRibH"), hk = j.Wm / 2 - (s.zt - j.kh) * j.tn;
@@ -1152,9 +1168,11 @@ public static class Gen {
     }
   }
   static void Tenon(Sd s, Sb j, double c, string tg) {
-    double dz = j.dz, tc = p("sbTipCham"), cc = p("sbCornerCut"), kd = p("sbKeyDepth"), hTip = j.Wm / 2 - (s.zt - j.zTip) * j.tn, hkl = j.Wm / 2 - (s.zt - j.kl) * j.tn;
-    PY(new double[][] { D2(c - s.r, j.zPl + dz), D2(c + s.r, j.zPl + dz), D2(c + s.r, j.zTap + dz), D2(c + hTip + tc * j.tn, j.zTip + dz + tc), D2(c + hTip - tc, j.zTip + dz),
-      D2(c - hTip + tc, j.zTip + dz), D2(c - hTip - tc * j.tn, j.zTip + dz + tc), D2(c - s.r, j.zTap + dz) }, -s.r, s.r, false, "plinth and tenon" + tg);
+    // the tapered faces stand out by f a side (sbTenonFat), so they run out into the full width of the bar f/tan lower down
+    double dz = j.dz, f = j.fat, zTapF = j.zTap + dz - f / j.tn, tc = p("sbTipCham"), cc = p("sbCornerCut"), kd = p("sbKeyDepth");
+    double hTip = j.Wm / 2 - (s.zt - j.zTip) * j.tn + f, hkl = j.Wm / 2 - (s.zt - j.kl + dz) * j.tn + f;
+    PY(new double[][] { D2(c - s.r, j.zPl + dz), D2(c + s.r, j.zPl + dz), D2(c + s.r, zTapF), D2(c + hTip + tc * j.tn, j.zTip + dz + tc), D2(c + hTip - tc, j.zTip + dz),
+      D2(c - hTip + tc, j.zTip + dz), D2(c - hTip - tc * j.tn, j.zTip + dz + tc), D2(c - s.r, zTapF) }, -s.r, s.r, false, "plinth and tenon" + tg);
     // corners cut back: a printed socket bulges in its inside corners, and two of these edges sit on the bed
     foreach (int a in new int[] { 1, -1 }) foreach (int b in new int[] { 1, -1 })
       PZ(new double[][] { D2(c + a * (s.r - cc - 0.5), b * (s.r + 0.5)), D2(c + a * (s.r + 0.5), b * (s.r - cc - 0.5)), D2(c + a * (s.r + 0.5), b * (s.r + 0.5)) }, j.zTip + dz - 1, j.zPl + dz + 0.5, true,
@@ -1236,15 +1254,18 @@ public static class Gen {
       d2, d2 - 2 * ch, ch, 2 * X, p("sdOpenL"), zGb - s.zt, p("sdOpenL") / 25.4, (zGb - s.zt) / 25.4));
     log.AppendLine(String.Format("  bail: top of the grip {0:F1} above the lid as drawn; corners R {1:F1} outside, R {2:F1} inside", zTop, s.R + s.r, s.R - s.r));
     log.AppendLine(String.Format("  tenons: {0:F1} wide tapering {1:F1} deg a side from {2:F1} above the roof, {3:F1} thick (parallel). No shoulder. Drawn {4:F1} above the CAD seat: tip {5:F1} above the recess ceiling, {6:F1} engaged, plinth top {7:F1} above the roof.",
-      d2, p("sbTaperDeg"), p("sbTaperAbove") + dz, d2, dz, j.zTip + dz - s.zr, j.eng, j.zPl + dz - s.zt));
-    log.AppendLine(String.Format("  tenons: each 0.1 of error on the width moves the seat {0:F2}; the tip reaches the recess ceiling only if the pair is {1:F2} looser than drawn. Across the channel: {2:F2} clear each side, less {3:F2} of crush rib.",
-      0.1 / (2 * j.tn), (j.zTip - s.zr) * 2 * j.tn, p("sbSockClrY"), p("sbRibH")));
+      d2, p("sbTaperDeg"), p("sbTaperAbove") + dz - j.fat / j.tn, d2, dz, j.zTip + dz - s.zr, j.eng, j.zPl + dz - s.zt));
+    log.AppendLine(String.Format("  tenons: each 0.1 of error on the width moves the seat {0:F2}; the tip reaches the recess ceiling only if the pair is {1:F2} looser on the width than one that seats as drawn. Across the channel: {2:F2} clear each side, less {3:F2} of crush rib.",
+      0.1 / (2 * j.tn), (j.zTip + dz - s.zr) * 2 * j.tn, p("sbSockClrY"), p("sbRibH")));
+    SeatLog(s, j);
     double hB = s.zc - s.zt, mBase = 0.6 * W * hB / 2, fw = d2 - 2 * cc, fB = mBase / (2.0 / 3 * j.eng), pk = 2 * fB / (j.eng / 2 * fw);
     log.AppendLine(String.Format("  carried face down, {0:F0} N: grip bar {1:F1} MPa (along the strands; shell only, 6 walls). Pull-out {2:F0} N a leg: on the epoxy keys alone {3:F2} MPa shear even seated 2 mm high (4 keys {5:F0} wide; grooves level as drawn, {4:F1} of overlap left at 2 mm high)",
       W, W * p("sdOpenL") / 4 / Zshell, W / 2, W / (4 * (p("sbKeyH") - 2) * fw), p("sbKeyH") - 2, fw));
     log.AppendLine(String.Format("  lifted with the lamp standing (pull along the bar): leg root {0:F1} MPa, now ALONG the strands; the wedge bears on the socket walls at {1:F1} MPa peak at rest, {2:F1} at 3 g (dry, before any glue)",
       mBase / Zshell, pk, 3 * pk));
     if (j.zTip + dz - s.zr < 0.5) log.AppendLine("  !! tenon tip within 0.5 of the recess ceiling as drawn");
+    if (p("sbTipUp") + j.fat / j.tn + p("sbSeatTap") < 0.5) log.AppendLine("  !! tapped home, the tip is expected within 0.5 of the recess ceiling (or through it)");
+    if (p("sbTaperAbove") + dz - j.fat / j.tn < 0.5) log.AppendLine("  !! the taper runs out into the bar less than 0.5 above the roof: contact is lost at the mouth of the socket");
     if (j.eng < 7) log.AppendLine("  !! under 7 mm of tenon engaged");
     if (s.R <= s.r + 2) log.AppendLine("  !! bend radius too tight for the bar");
     saddleViews = true;
@@ -1254,6 +1275,43 @@ public static class Gen {
   // Fit coupons for the taper joint: one socket in a small slab, one tenon on a short stub of leg. Same code as the real
   // parts, so what they do in the hand is what the handle will do. Print the slab ROOF FACE DOWN and the stub LYING ON
   // ITS SIDE, as the real parts print.
+  // One M3 heat-set insert hole: axis along x, mouth on the plane x = xf, running toward -x. comp is added to every diameter.
+  // Straight below, tapered over the top insTaperLen, a 45 deg chamfer on the mouth (which is on the bed).
+  static void InsHole(double xf, double yc, double zc, double comp, string name) {
+    double il = p("insTaperLen"), rb = (p("insHoleBotD") + comp) / 2, tn = Math.Tan(p("insTaperDeg") / 2 * Math.PI / 180), rt = rb + il * tn, mc = p("insMouthCham"), dp = p("pilotDepth");
+    double[][] prof = { new double[] { xf + 1, rt - mc * tn + mc + 1 }, new double[] { xf - mc, rt - mc * tn }, new double[] { xf - il, rb }, new double[] { xf - dp, rb } };
+    RevCutX(yc, zc, prof, name);
+  }
+  // Coupon for the insert hole: a small bar with three holes made by the same function as the cap's, mouths on the bed as in the
+  // cap. The hole at the end with the cut-off corner is the catalogue hole; the next two are insTestStep and twice that bigger.
+  static void BuildTestInsert(string path, string imgDir) {
+    if (!OpenOrNew(path)) return;
+    sgn = 1;
+    double st = p("insTestStep"), H = p("pilotDepth") + 3, pit = 12, hy = pit + 7, hz = 6.5, cut = 4;
+    PX(new double[][] { D2(-hy + cut, -hz), D2(hy, -hz), D2(hy, hz), D2(-hy, hz), D2(-hy, -hz + cut) }, -H, 0, false, "bar");
+    // The insert as Robert measured it: barrel nb at the narrow end, widest knurled band kd, centred kc below the top of the
+    // flange and kw wide. Cold, it goes in until the barrel meets the taper, or, if the barrel is free, until the widest band
+    // meets the mouth. The reports are for a hole printed to size and for one closed in by 0.30 and by 0.46 on the diameter
+    // (what the straight 4.3 hole of Nov 23 did at its mouth and at its bottom).
+    double tl = p("insTaperLen"), tn = Math.Tan(p("insTaperDeg") / 2 * Math.PI / 180), nb = p("insNarrowD"), kd = p("insKnurlD"), kc = p("insKnurlC"), kw = p("insKnurlW");
+    double band = p("insLen") - (kc + kw / 2);
+    for (int i = 0; i < 3; i++) {
+      double c = i * st, bot = p("insHoleBotD") + c, top = bot + 2 * tl * tn;
+      InsHole(0, (i - 1) * pit, 0, c, "insert hole +" + c.ToString("F2"));
+      string r = "";
+      foreach (double k in new double[] { 0, 0.30, 0.46 }) {
+        double inn = bot - k >= nb ? band : Math.Min(band, Math.Max(0, (top - k - nb) / (2 * tn)));
+        double hk = (kc <= tl ? top - 2 * kc * tn : bot) - k;
+        r += String.Format(" {0}: in {1:F1}, knurl bite {2:F2}, barrel {3:F2}.", k == 0 ? "To size" : "Printed " + k.ToString("F2") + " small", inn, kd - hk, nb - (bot - k));
+      }
+      log.AppendLine(String.Format("  hole {0} ({1}): {2:F2} at the mouth, straight {3:F2} below {4:F1} deep.{5}", i + 1, i == 0 ? "cut-corner end, the catalogue hole" : "+" + c.ToString("F2"), top, bot, tl, r));
+    }
+    log.AppendLine(String.Format("  insert coupon: {0:F0} x {1:F0} x {2:F0} tall as printed, the face with the three hole mouths on the bed. {3:F2} of plastic beside the biggest hole.",
+      2 * hy, 2 * hz, H, hz - (p("insHoleBotD") + 2 * st) / 2 - tl * tn));
+    log.AppendLine("  (bite and barrel are on the diameter; a negative barrel figure is clearance. Wanted: knurl bite 0.5 to 0.9, the insert in 2 to 3 cold.)");
+    log.AppendLine("  WHAT TO DO: stand a cold insert, narrow end down, in each hole and see how far it drops in by its own weight. Then heat one into the hole it suits best.");
+    Finish(path, "lb_test_insert", 0.15, 0.2, 0.35, imgDir, "*Isometric", 7);
+  }
   static void BuildTestSocket(string path, string imgDir) {
     if (!OpenOrNew(path)) return;
     sgn = 1; Sd s = SbL(); Sb j = SbJ(s);
@@ -1275,7 +1333,8 @@ public static class Gen {
     foreach (int b in new int[] { 1, -1 })
       PX(new double[][] { D2(b * (s.r - tc - 0.5), j.zTip + dz - 0.5), D2(b * (s.r + 0.5), j.zTip + dz + tc + 0.5), D2(b * (s.r + 0.5), j.zTip + dz - 0.5) }, c - s.r - 1, c + s.r + 1, true, b > 0 ? "tip lead +y" : "tip lead -y");
     log.AppendLine(String.Format("  tenon coupon: the end of one bail leg with {0:F0} of octagonal bar on it. Drawn seat: plinth top {1:F1} above the roof face, tip {2:F1} short of the far face.", p("sbTestStub"), j.zPl + dz - s.zt, j.zTip + dz - s.zr));
-    log.AppendLine(String.Format("  WHAT TO MEASURE: push the stub home dry and measure roof face to plinth top. Drawn {0:F1}. Each 0.57 mm higher means the pair is 0.1 tighter on the width. Fine from {1:F1} to {2:F1}.", j.zPl + dz - s.zt, j.zPl - s.zt - 0.5, j.zPl + dz - s.zt + 2.5));
+    SeatLog(s, j);
+    log.AppendLine(String.Format("  WHAT TO MEASURE: push the stub home dry, then tap it, and each time measure how far the tip is SHORT of the far face of the slab (or stands out of it). Drawn {0:F1} short. Fine from 0.5 to {1:F1} short. Each 0.57 mm is 0.1 on the width.", j.zTip + dz - s.zr, j.zTip + dz - s.zr + 2.5));
     Finish(path, "lb_test_tenon", 0.15, 0.2, 0.35, imgDir, "*Isometric", 7);
   }
   // stand-in for the middle of the driver channel: lid, wall, the four insert flanges (no washers since Nov 28),
@@ -1385,6 +1444,7 @@ public static class Gen {
       if (what == "bail") BuildBail(dir + SEP + "lb_bail.SLDPRT", imgDir);
       if (what == "testSocket") BuildTestSocket(dir + SEP + "lb_test_socket.SLDPRT", imgDir);
       if (what == "testTenon") BuildTestTenon(dir + SEP + "lb_test_tenon.SLDPRT", imgDir);
+      if (what == "testInsert") BuildTestInsert(dir + SEP + "lb_test_insert.SLDPRT", imgDir);
       if (what == "chanMock") BuildChanMock(dir + SEP + "lb_mock_channel.SLDPRT", imgDir);
       if (what == "mock") BuildMock(dir + SEP + "lb_mock_corner.SLDPRT", imgDir);
       if (what == "stl") ExportPrint(dir, stlTag, stlParts.Split(','));
