@@ -1780,3 +1780,249 @@ NOT CHECKED: the sliced result (the project holds no sliced plate). Which filame
 were printed in. The open items of Nov 29 stand: the real pair is a new print of both halves,
 the leg spacing against the sockets is untried, nothing is glued. Dry fit before epoxy: tips
 0.5 to 4.7 short of the recess ceiling, the two legs within a millimetre of each other.
+
+2026-12-02  PERSPECTIVE PICTURES OF THE WHOLE ASSEMBLY (no change to any part)
+----------------------------------------------------------------
+Robert asked for a couple of perspective views of the full assembly.
+- lb_light_box.SLDASM reopened and rebuilt with the parts as they stand (caps of Dec 1 with the
+  insert holes, base and bail of Nov 28/29). It already held the two-piece handle.
+- New in the generator: -What views -ImgDir <dir> [-Views "name,view,id,turn,tilt,zoom;..."].
+  It opens the assembly, switches perspective on (3 object sizes away, the SolidWorks default),
+  turns each view from a standard one and saves the window. It does not save the assembly and
+  switches perspective off again. generate/lightbox_crop.py trims the pictures to the model.
+- Pictures: check/assem_persp_front.jpg (from the front left, above), assem_persp_back.jpg (from
+  the back, above: housing, driver channel, handle, feet), assem_persp_side.jpg (from the side:
+  how far the handle and the feet stand out). The flat assem_*.jpg and corner_*.jpg in check/
+  are refreshed from the same rebuild.
+WHAT THE PICTURES ARE NOT: the light is drawn square to the axes; on its feet it leans back 5 deg.
+The housing is a stand-in from a few measurements. The handle's place along the lamp is the
+assumed one (sdHandleY; the insert position has not been measured). The diffuser is drawn opaque.
+No screws, washers or cable.
+CHECKED: all three pictures looked at; perspective on in each; nothing clipped at the window edge.
+SolidWorks was not running and was started for this; light-box documents closed afterwards.
+
+2026-12-14  BUILT. FRAME 1 LONG, THE LENGTH FLOAT RAN OUT: FEET AND TOP BRACKETS REDRAWN WITH MORE
+----------------------------------------------------------------
+print files lb_foot_A_2026-12-14.STL, lb_foot_B_2026-12-14.STL, lb_bracket_A_2026-12-14.STL,
+lb_bracket_B_2026-12-14.STL (supersede the four _2026-11-24a files, now in stl/superseded).
+Caps, handle, spacers unchanged. THE LAMP IS BUILT AND IN USE with the Nov 24 feet and brackets;
+these files are the corrected design, for a reprint or a second lamp.
+ROBERT'S REPORT, with photos: it came together pretty well. Diffusion noticeably better than the
+prismatic lens of v1 (side by side, both lit); the bands of the LED rows still show, less to the
+eye than to the camera. Handle, feet, caps, brackets all on, fuzzy skin on the show faces.
+- AS BUILT ACROSS THE CORNER CAPS: 620 x 339. Drawn: 618.9 x 339.0 (lamp 604.8 x 330.2 plus the
+  caps' bumpers, 7.07 and 4.42 a side). Width as drawn. Length about 1 over (fuzzy skin on the
+  two bumper faces could be 0.4 of it). Inside the chop-saw allowance of +/-1.5.
+- "Is there supposed to be clearance between the corner piece and the foot? There doesn't seem
+  to be any, and it was only just barely possible to get the frame lined up with the mounting
+  holes on the foot." A putty knife will not go between the cap and the sole.
+- "I think I ended up with the top bracket angled slightly up, and not really square to the
+  frame. So maybe we should build in a few millimeters of clearance there?"
+WHAT WAS DRAWN: yes, a gap, footBlockClr, but only 0.5. And along the length of the lamp each
+bracket and each foot had +/-1.9 of float: the M6 in a 9 wide slot (1.5) plus the M3s in 3.8
+holes (0.4). The feet are also set by their lands on the end of the housing, so at the bottom
+nothing floats: all the length error of lamp and frame has to come out at the top brackets.
+WHAT I THINK HAPPENED (inference from his report, not measured): the frame is longer than the
+distance the housing gives it. The top brackets ran to the end of their float and cocked about
+their M6; the frame was pushed down until the bottom caps sat hard on the soles (0.5 gone, less
+0.2 where the cap's end face is fuzzy), and the foot holes only just met the inserts. Used up,
+then: about 1.9 at the top, 0.5 and 0.4 at the bottom, and still a cocked bracket: a mismatch of
+3 mm or more. The frame's extra 1 is a third of that. The rest is in what I took as known: the
+lamp's length is a tape reading to a sixteenth (23 13/16 in), and the insert position, 20.7 from
+the end, was measured at one corner and assumed at four.
+MY ERROR: the float was sized as if the lamp's length and the frame's were good to a few tenths.
+The rule was already in CLAUDE.md: anything over a foot is known to a millimetre at best, and
+precision comes from short local features. The stack is lamp length 1.0, insert at each end
+0.5 + 0.5, frame cut and seating 1.5 + 0.5, prints 0.5: 4.5 worst case, 2.1 root sum square.
++/-1.9 did not cover it. And 0.5 is a fit, not a clearance.
+CHANGED:
+- footBlockClr 0.5 -> 3.0. The sole under the cap is 2.5 lower; nothing is meant to touch there.
+  The weight goes housing end -> lands -> sole, and the frame hangs on the foot's M3 screws.
+  Toe root still 17.7 deep.
+- m6Clr 9 -> 11, feet and brackets: the M6 has +/-2.5 along the length. WASHER NOW 18 OD OR MORE
+  under each M6 (a 1/4 in USS flat washer is about 18.6; the narrow SAE pattern, about 15.9, is
+  too small). Flange relief 18 still covers the insert flange at full float.
+- brkScrewSlot 1.5, new, TOP BRACKETS ONLY: the two M3 holes are slots along the length of the
+  lamp, 3.8 wide x 6.8 long, 1.6 of leg beyond each end. The feet keep round holes: they carry
+  the frame and say where it sits. So one end locates and the other slides.
+- relLen 5 -> 8: the relief over the sheet-metal screw head near the end of the housing is
+  longer, so a bracket can travel 4.9 toward the end before the leg rides onto that head (was 1.9).
+- Float along the length now: top bracket +/-4.4, foot M6 +/-2.5 (it only has to find its insert).
+PRINT, as before. Brackets: lying on the edge face nearer the middle of the lamp, 26 tall, no
+support. Feet: sole down, 61 tall, no support. Plain PETG, 6 walls.
+THE PARTS IN HAND (the lamp works as it is; this is to square it up):
+1. Slack the two M3s on a top bracket. It should swing square on its M6. See how far its holes
+   now miss the inserts and which way: that is the direct reading of the shortfall. TELL ME.
+2. Open the two holes in that bracket's leg that way with a needle file, by the miss plus 1.
+   I expect toward the top end of the lamp, 1 to 2 mm. Tighten the M6, then the M3s.
+3. The cap on the sole: with the top freed it may lift by itself. If it still touches, leave it;
+   it does no harm there. (A few file strokes across the sole pad would open it.)
+CHECKED: all four parts one body, no feature errors, no warnings (the first bracket build failed
+one feature: the two ends of a slot overlapped in one sketch; now two cuts). Read off the print
+files, both hands: cap ends at y 7.07, sole under it at 10.07, gap 3.00; foot M3 holes 3.8 round
+at -28.7 and -12.7; bracket slots -32.1..-25.3 and -16.1..-9.3 with 1.6 of leg at each end.
+Clash check against the mock corner, cap, bracket, foot: 0 everywhere. Overhangs: hole and slot
+ceilings only. Foot report unchanged otherwise (balance, creep, toe). Documents closed.
+NOT CHECKED: nothing printed. Which way and how far the top brackets really are off (item 1).
+Whether his washers are 18 OD. The real distance between the housing's top and bottom inserts,
+or the lamp's length to better than the tape. The diffuser banding: no number, his eye.
+
+2026-12-14 later  WHAT STOPS THE TOP BRACKET: THE SIDE SCREW HEAD. RELIEF OPENED INTO A NOTCH
+----------------------------------------------------------------
+print files lb_bracket_A_2026-12-14a.STL, lb_bracket_B_2026-12-14a.STL
+(supersede lb_bracket_*_2026-12-14 of this morning, now in stl/superseded). Feet unchanged:
+lb_foot_A_2026-12-14.STL, lb_foot_B_2026-12-14.STL stay current.
+ROBERT, with two photos: "The top bracket can't slide up in its clearance hole because of
+interference from that white screw on the lamp." The screw is the sheet-metal screw on the side
+flat near the end of the housing. From outside, its head sits whole above the bracket's top edge,
+touching it. Looking along the lamp from the end, the head stands as far off the side as the
+inside face of the leg. And: "On the four screws for the brackets I'm using these fender washers
+that are about 7/8 in diameter" (22 OD).
+SO THE DIRECTION IS CONFIRMED (the bracket wants to go toward the top end: the frame is long for
+the lamp) AND THE STOP IS NOT THE M6 SLOT. This morning I put the whole shortfall on the float
+and guessed 3 mm or more. That was too much: the bracket never got to use the float it had.
+The mismatch is more likely the frame's 1 plus a little.
+MY ERROR OF NOV 23: the relief pocket was drawn 3.7 deep for a head 2.5 tall, "depth margin 1.2".
+The head sits on the lens-frame lap, 1.3 proud, which I had in the parameters for another relief
+and left out of this one: head top 3.8 off the side, pocket floor 3.7. And I took the head as
+6.8 from the end from a reading made off "the outer lap on the end"; in his photo it is nearer
+the end, about 4 (photo scale, good to a couple of mm). So the head never went into the pocket.
+It stood at the mouth and the edge of the leg met it.
+CHANGED, TOP BRACKETS ONLY: the pocket is now a U notch right through the leg, open at the edge
+toward the end of the lamp: 14 wide (9.4 to 23.4 behind the front), 8 into the edge, round end.
+It does not depend on the head's height at all, and along the lamp the head can be anywhere from
+the end to 9.2 from it and still leave the M6 its full +/-2.5. Seen from outside, the screw head
+shows in the notch. The foot keeps its pocket: the foot leg stands 1.2 off the housing as well,
+does not slide, and went on. The generator's depth margin now counts the lap.
+STRENGTH: 18 of the leg's 26 width is left beside the notch. A 100 N sideways knock at the frame,
+pulling outward, puts about 24 MPa there (it was 9 at the root before, with the leg whole).
+Fine for a knock; it is the weakest section now. Print with 6 walls.
+WASHER: his 7/8 in fender washers (22 OD) are more than the 18 the 11 wide M6 slot needs. Off
+centre by the full float along the slope the washer overhangs the end of the pad by about 1 or
+comes to within 5 of the bend: fine.
+PRINT: lying on the edge face nearer the middle of the lamp (the edge WITHOUT the notch), 26 tall,
+no support. The notch is then open upward.
+THE BRACKETS IN HAND: the same notch, with a file. On the edge of the leg that faces the top end
+of the lamp, at the screw: about 12 wide and 4 deep, right through the thickness. Then the
+bracket can go up as far as its M6 allows (about 1.3 in the 9 slot). If the M3 holes still miss,
+open them toward the top end as written this morning, items 1 to 3.
+CHECKED: both brackets one body, no feature errors, no warnings. Clash check against the mock
+corner and the cap: 0. Notch and slots read off the print files (see the figures in the entry
+above for the slots). Overhangs: hole and slot ceilings only. Foot A rebuilt with the same code
+to see that the foot is untouched: same box and volume as this morning. Documents closed.
+NOT CHECKED: nothing printed. The head's real height, diameter and distance from the end at this
+corner (the notch is drawn not to need them). The other three corners. Whether the bracket
+squares up once it can move: still wanted, how far the M3 holes miss with the bracket free.
+
+2026-12-14 later still  THE TOP BRACKETS ARE SWAPPED. BOTH DIAGNOSES ABOVE WITHDRAWN (no part changed)
+----------------------------------------------------------------
+Print files unchanged from the entry above: brackets lb_bracket_A/_B_2026-12-14a, feet
+lb_foot_A/_B_2026-12-14, caps lb_corner_block_A/_B_2026-12-01a.
+ROBERT, with a third photo, taken along the side of the lamp toward the top bracket: "Maybe I
+just have the two brackets swapped? There is already a clearance on the other side." The photo
+shows the screw-head pocket on the inside of the leg, empty, at the edge that faces the MIDDLE of
+the lamp. The white screw is at the other edge, the plain one.
+HE IS RIGHT. The two hands are mirror images, and the hole pattern is symmetric about the M6: M3s
+8 either side of it, leg 13 either side. Hand A turned end for end goes on in hand B's place.
+Checked on the Nov 24 print files: A given half a turn about the front-to-back axis through the
+M6 has the same outline box as B, and differs only in edge treatments and the pocket. So the
+swap bolts up, and the one thing that is wrong, the pocket, is on the inside face where it cannot
+be seen. The plain edge then sits where the screw head is: the bracket is held toward the middle
+of the lamp, its holes miss the cap's inserts, and it cocks. That is everything he saw at the top.
+WITHDRAWN:
+- this morning: "the float ran out; a mismatch of 3 mm or more". No evidence for it now.
+- this afternoon: "the pocket is too shallow, the head sits on the lap". The pocket was on the
+  other side of the bracket. Whether the lap is under that head is not known; the generator's
+  depth margin that counts it is marked ASSUMED.
+I prescribed twice, with print files each time, before finding out what was touching what. The
+rule was already written. His first photo showed the whole head outside the bracket; I explained
+it instead of asking to see the other edge.
+WHAT STANDS, and on what ground:
+- footBlockClr 3.0: his own observation (no gap, cap hard on the sole) and 0.5 being a fit.
+  It may also have been the swapped brackets pushing the frame down; 3.0 is right either way.
+- more float at the top (M6 slot 11 wide, M3 slots): on the paper stack only (2.1 root sum
+  square, 4.5 worst case, against 1.9) and a frame that did come 1 long. Not shown to be needed.
+- the through notch in place of the pocket: for a new reason. It shows. A bracket on the wrong
+  side has its notch at the edge toward the middle of the lamp with no screw in it.
+WHICH HAND GOES WHERE: hand A is the top RIGHT corner as you face the diffuser with the top end
+up (top left seen from the back); hand B the other. THE TELL, old brackets: the pocket on the
+inside of the leg is at the edge toward the top end of the lamp, over the white screw. New
+brackets: the notch goes over the white screw.
+THE LAMP IN HAND: swap the two top brackets, each to the other side, turned end for end. File
+nothing. (The notch-filing advice of this afternoon is withdrawn: it would have cut a second
+relief into a bracket that already has one.) Then see whether they sit square and whether the
+bottom caps come off the soles. If a bracket is still cocked with the screw in its pocket, then
+the float is short after all, and how far the M3 holes miss is the number to send.
+NOT CHECKED: the swap itself, on the lamp. Whether the feet's lands are hard on the housing end.
+Nothing printed from any Dec 14 file.
+
+2026-12-14 evening  TOP BRACKET IS NOW ONE PART. FEET MARKED L AND R. CAP TO SOLE STILL TOUCHING ON THE LAMP
+----------------------------------------------------------------
+Print files: top bracket lb_bracket_2026-12-14b (ONE file, print two), supersedes
+lb_bracket_A/_B_2026-12-14a. Feet lb_foot_A/_B_2026-12-14a (A is the LEFT foot, B the RIGHT, as
+you face the diffuser), supersede lb_foot_A/_B_2026-12-14. Caps unchanged: lb_corner_block_A/_B_2026-12-01a.
+ROBERT, after swapping the two top brackets back:
+- "the top looks fine". So the swap was the whole of the trouble at the top. The pockets of the
+  Nov 24 brackets (3.3 deep, 5 long) do clear the white screw.
+- the bottom caps are "still basically in contact with the foot". He points out that this gap is
+  set by the foot and the cap alone (the foot's two M3 holes on the cap's inserts): nothing to
+  do with the length of the lamp or the top brackets. Off the lamp, M3s loose, the most he can
+  get is about 0.7. That agrees with the drawing: 0.5, and 0.4 of play in the 3.8 holes.
+  My line in the entry above, that the swapped brackets may have pushed the frame down, is
+  WITHDRAWN: the frame cannot move on the feet by more than the hole play.
+- the foot swivels a little about its one M6, which opens or closes the gap at the toe.
+- one of the two feet on the lamp is an OLDER REVISION, without the lands and the tab (the right
+  one as you face the diffuser, in his photo). He will print at least that one again.
+- he asked for the top of the toe to be cut away a bit more. That is footBlockClr, 0.5 -> 3.0,
+  already in the Dec 14 foot and unchanged here: the sole under the cap and the toe in front of
+  it are 2.5 lower; the underside, the lands and the stance are the same. Toe 17.7 deep at its
+  root, 0.01 MPa.
+- on the rule I wrote into CLAUDE.md this afternoon ("a handed part must not go on in the other
+  hand's place"): he does not want crisp rules there. "If the parts can be interchanged then why
+  are there left and right versions anyway?" What he wants future sessions to carry is the
+  question: can the parts be confused, and what are we going to do about it this time. The ways
+  so far: make them the same, make them so they really will not assemble wrong, or mark them
+  (L, R, an arrow, somewhere inconspicuous). CLAUDE.md now says that, as a thing to think about.
+WHAT CHANGED:
+1. TOP BRACKET: ONE PART. It was already the same about its middle except for the relief and
+   the finish of one edge. Now: a screw-head pocket at EACH edge on the inside of the leg (14
+   wide, 8.0 into the edge, 3.3 deep, round ended), and the 0.6 chamfer on both flat faces. It
+   goes on either side of the lamp, either way up; there is nothing to get wrong. The through
+   notch of this afternoon is gone (its only reason was to show which hand it was). The outside
+   of the leg is plain again. lb_bracket_A and lb_bracket_B are still built, for the assembly,
+   and are the same part; the export "bracket=bracket_A" writes the one print file.
+   Leg at the reliefs: 11.0 thick over the middle 10 of its 26, 7.7 under each pocket; 100 N
+   sideways at the frame -> 10 MPa (the notch gave 24). Float as this morning: +/-4.4 along the
+   lamp, washer 18 OD or more under the M6 (his fender washers are about 22).
+2. FEET: an L or an R sunk into the underside of the sole (new: markH 14, markStroke 2.0,
+   markDepth 0.8, markZ 75 behind the front of the lamp). L is the left foot AS YOU FACE THE
+   DIFFUSER (hand A), R the right (hand B). The feet really are handed and cannot be made one
+   part: the toe, the tab and the brace are all one-sided. Nothing else in the foot changed.
+   (First drawn 9 high with 1.6 strokes: the inside of the R's bowl was an island under 3 mm on
+   the first layer. Now 5.3 x 4.)
+3. CAPS: not touched. Two A and two B, on the diagonals; no mark on them. Not looked at: what a
+   cap of the wrong hand does in a corner.
+CHECKED:
+- bracket A and B: one body each, no feature errors, 19.3 cm3. On the meshes, 13197 rays along
+  the lamp 0.25 apart: A against its own mirror about the middle, worst 0.007 mm; B against the
+  mirror of A, worst 0.007. So A turned end for end IS B.
+- feet A and B: one body, no feature errors, same box and volume as this morning (197.1 cm3).
+  Underside read off the meshes from below: an L on A, an R on B, the right way round; strokes
+  0.8 deep (the leg of the R to 1.35 at its far end).
+- clash check against the mock corner, cap, bracket, foot: 0 mm3 in every pair.
+- overhangs. Bracket: the arch of the pocket on the bed, a few mm2 at 6.5 to 8 above the bed,
+  and the hole ceilings as before. Foot: the floor of the letter, 43 mm2 at 1.0 above the bed
+  (2 mm bridges), the rest as before. No support on either.
+- assembly rebuilt.
+PRINTING:
+- lb_bracket_2026-12-14b: lies on either L-shaped flat face, 26 tall, no support, 6 walls. Two
+  off. Fuzzy skin on the outside only; not on the inside of the leg or the pad.
+- lb_foot_A/_B_2026-12-14a: sole down (the big wedge face, with the letter in it), 61 tall, no
+  support. The slicer shows the letter mirrored when you look at the plate from underneath.
+THE LAMP IN HAND: print lb_foot_B_2026-12-14a for the right side; it brings the lands and the
+tab, and 3.0 under the cap there. It can stand beside the Nov 24a left foot: same underside,
+same lands, same stance. That one keeps its 0.5 until it is reprinted (lb_foot_A_2026-12-14a).
+The two top brackets on the lamp are fine as they are, now that each is on its own side.
+NOT CHECKED: nothing printed from any Dec 14 file. How the letter prints on the first layer.
+Whether the float added at the top is needed. THE OTHER LIGHT: whether it is the same fixture
+with the screws in the same places; its length and width want a tape before a frame is cut.

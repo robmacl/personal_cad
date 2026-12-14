@@ -137,6 +137,29 @@ Numbers that came out of the light box, to start from next time:
   tip rides up on a fillet and stops the part short.
 - Different materials grow differently: acrylic about three times as fast as aluminium. Leave room
   and don't bond rigidly all round.
+- Two things fixed to each other at both ends of a long dimension (the frame on the lamp, top
+  brackets and feet): one end locates, the other slides, and the sliding end gets float for the
+  whole stack of both lengths. Add it up before drawing: length by tape 1, each hole position
+  0.5, saw cut 1.5, seating 0.5, prints 0.5. On the light box that is 4.5 worst case and 2.1
+  root sum square; the first brackets had 1.9 and the frame came 1 long. Now +/-4.4 at the top.
+  (Not yet shown to have been needed: the cocked brackets of Dec 14 were the two hands swapped.)
+- Something to think about on each design: can any of these parts be confused with one another,
+  or put on the wrong way round, and what are we going to do about it this time? Ways that
+  have come up so far: make the parts the same; make them so they really will not assemble
+  wrong (a gross interference, where it costs nothing in function or looks); or mark them (a
+  small L or R, an arrow for which end is up, somewhere it does not show). Which one is a
+  judgment for the part in hand.
+  The case behind it (Dec 14 2026): the two top brackets were mirror images that differed only
+  by a relief pocket on the hidden face. They went on swapped, the plain edge sat against a
+  screw head, and the brackets cocked: an interference too subtle to notice. Robert asked why
+  there were two hands at all. The bracket became one part, relieved at both edges; the feet,
+  which really are handed, got an L and an R under the sole.
+- Those swapped brackets drew two wrong diagnoses from Claude in one day (float used up; pocket
+  too shallow), each with new print files, before Robert's third photo showed the pocket on the
+  wrong side. "What is touching what" includes the side that is not in the picture.
+- A gap that is only there to keep two parts from touching wants a few millimetres, not half of
+  one. Half a millimetre is a fit: fuzzy skin takes 0.2 of it and the rest goes in the stack.
+  (Cap to foot sole: drawn 0.5, touching as built, 0.7 at most with the screws loose. Now 3.)
 
 ## 3D printing: things that have bitten
 
@@ -210,5 +233,7 @@ Numbers that came out of the light box, to start from next time:
   choice per hole (a "fitted" hole in the sense above), not a rule, and never for heat-set inserts.
   The earlier blanket rule here came from one SLS nylon part sent out for a small production run.
 - Fasteners he has used here: M3 tapered brass heat-set inserts, M3 and M6 socket head cap screws,
-  1/4 in flat washers (a standard M6 washer is only 12 OD).
+  1/4 in flat washers (a standard M6 washer is only 12 OD). On the light box's
+  four bracket M6 screws he uses fender washers about 7/8 in OD (22). When a slot needs a washer
+  of a given OD, say the number.
 - Reference on hand: `3D print/Self-tapping screws for thermoplastics.pdf`.

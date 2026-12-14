@@ -3,7 +3,10 @@
 #   powershell -ExecutionPolicy Bypass -File lightbox_generate.ps1 [-What gauge|blockA|blockB|bracketA|bracketB|footA|footB|spacer|handleA|handleB|bar|saddle|saddleBase|bail|testSocket|testTenon|testInsert|chanMock|mock|housing|diffuser|chanSide|chanEnd|assembly] [-ImgDir <dir>]
 #   powershell -ExecutionPolicy Bypass -File lightbox_generate.ps1 -What stl -StlTag <tag> [-StlParts a,b,...]
 #
-# The second form writes fine STL print files to ../stl/lb_<part>_<tag>.STL.
+# The second form writes fine STL print files to ../stl/lb_<part>_<tag>.STL. "name=part" in the list writes
+# lb_<name>_<tag>.STL from lb_<part>.SLDPRT: the top bracket is one part, "bracket=bracket_A".
+#   powershell -ExecutionPolicy Bypass -File lightbox_generate.ps1 -What views -ImgDir <dir> [-Views "name,view,id,turn,tilt,zoom;..."]
+# writes perspective pictures of the assembly (lb_light_box.SLDASM, which -What assembly makes and refreshes).
 # Every dimension comes from lightbox_params.json (millimetres). Edit it and run again: parts are
 # stripped and rebuilt in place. Sketches carry no dimensions; the JSON and this script are the design.
 # See ../light_box_notes.txt. Helpers copied from mindfulnest-hardware/cad/Squeeze/generate.
@@ -13,7 +16,7 @@
 #
 # Each run takes the build lock (a named mutex, Claude_SolidWorks_build) and waits up to -LockWaitS seconds for it,
 # so two sessions driving the same SolidWorks take turns. -What none builds nothing: it only tests the lock and the attach.
-param([string]$What = "gauge", [string]$ImgDir = "", [string]$StlTag = "print", [string]$StlParts = "corner_block_A,corner_block_B,bracket_A,bracket_B", [int]$LockWaitS = 300)
+param([string]$What = "gauge", [string]$ImgDir = "", [string]$StlTag = "print", [string]$StlParts = "corner_block_A,corner_block_B,bracket=bracket_A", [int]$LockWaitS = 300, [string]$Views = "")
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $outDir = Split-Path -Parent $here
@@ -221,6 +224,9 @@ public static class Gen {
         doc.Extension.SaveAs(imgDir + "\\" + tag + "_lampside.jpg", 0, (int)swSaveAsOptions_e.swSaveAsOptions_Silent | (int)swSaveAsOptions_e.swSaveAsOptions_Copy, null, ref e, ref w);
         ((ModelView)doc.ActiveView).RotateAboutCenter(-0.85, 0.55); doc.ViewZoomtofit2(); doc.GraphicsRedraw2();
         doc.Extension.SaveAs(imgDir + "\\" + tag + "_lampside_oblique.jpg", 0, (int)swSaveAsOptions_e.swSaveAsOptions_Silent | (int)swSaveAsOptions_e.swSaveAsOptions_Copy, null, ref e, ref w);
+        // the underside of the sole, with its mark (the *Top view looks along -y; the letter lies on its side in it)
+        doc.ShowNamedView2("*Top", 5); doc.ViewZoomtofit2(); doc.GraphicsRedraw2();
+        doc.Extension.SaveAs(imgDir + "\\" + tag + "_sole.jpg", 0, (int)swSaveAsOptions_e.swSaveAsOptions_Silent | (int)swSaveAsOptions_e.swSaveAsOptions_Copy, null, ref e, ref w);
       }
       if (saddleViews) {
         string[] nm = { "_top", "_under", "_end", "_side" }; string[] vw = { "*Front", "*Back", "*Right", "*Top" }; int[] id = { 1, 2, 4, 5 };
@@ -479,6 +485,33 @@ public static class Gen {
 
   // ---------------------------------------------------------------- bracket: frame corner to the M6 insert on the angled face
   static bool footMode = false;
+  // A letter sunk into the underside of the foot's sole, which is the table plane y = Yb(z) and the bed face of the print.
+  // Read from below: u to the right is +z (toward the front of the lamp), v up the letter is +x on hand A. Hand B is built
+  // mirrored in x, so v is turned round for it and the letter still reads the right way. Strokes are plain cuts, each
+  // with its floor parallel to the table; the leg of the R is one prism with a level floor (a little deeper at one end).
+  static void SoleMark(char ch, double xc, double zc, double h, double st, double d) {
+    double w = h * 2 / 3, z0 = zc - w / 2, mb = h * 0.43;
+    List<double[]> rc = new List<double[]>();                       // u1, v1, u2, v2
+    rc.Add(new double[] { 0, 0, st, h });                           // stem
+    if (ch == 'L') rc.Add(new double[] { 0, 0, w, st });
+    else {
+      rc.Add(new double[] { 0, h - st, w, h });                     // top of the bowl
+      rc.Add(new double[] { 0, mb, w, mb + st });                   // bottom of the bowl
+      rc.Add(new double[] { w - st, mb, w, h });                    // right side of the bowl
+    }
+    int i = 0;
+    foreach (double[] q in rc) {
+      double z1 = z0 + q[0], z2 = z0 + q[2];
+      PX(new double[][] { new double[] { Yb(z1) - d, z1 }, new double[] { Yb(z2) - d, z2 }, new double[] { Yb(z2) + 1, z2 }, new double[] { Yb(z1) + 1, z1 } },
+        xc + sgn * (q[1] - h / 2), xc + sgn * (q[3] - h / 2), true, "mark " + ch + " stroke " + (++i));
+    }
+    if (ch == 'R') {
+      double lw = st * 1.25, u1 = st + 0.4, vt = mb + 0.3;          // leg: from under the bowl down to the bottom right
+      PY(new double[][] { new double[] { xc + sgn * (vt - h / 2), z0 + u1 }, new double[] { xc + sgn * (vt - h / 2), z0 + u1 + lw },
+        new double[] { xc + sgn * (0 - h / 2), z0 + w }, new double[] { xc + sgn * (0 - h / 2), z0 + w - lw } },
+        Yb(z0 + u1) - d, Yb(z0 + w) + 1, true, "mark R leg");
+    }
+  }
   // The lamp leans back leanDeg. In the lamp's own frame the table is then a plane that drops toward the front:
   // y of the table under a point at z. The sole is footTailT thick at its tail and grows forward.
   static double Yb(double z) { return p("footEndClr") + p("footTailT") + (z + p("lightH") + p("footBack")) * Math.Tan(p("leanDeg") * Math.PI / 180); }
@@ -515,11 +548,40 @@ public static class Gen {
     PY(prof.ToArray(),
       y1, y2, false, "leg and pad");
     // relief over the sheet-metal screw head on the side flat near the end of the housing
-    PX(Rect(y2 - p("relLen"), -p("relZfar"), y2 + 1, -p("relZnear")), -1, sc + p("relDepth"), true, "screw head relief");
+    // A pocket on the inside of the leg, relDepth deep, open at the edge of the bracket.
+    // FOOT: one pocket, at the edge toward the end of the lamp, cut here (the foot leg stands footClr off the housing).
+    // TOP BRACKET: the same pocket at BOTH edges, with round ends, cut further down after the edge chamfers. That makes the
+    // top bracket the same about its middle: ONE PART, which goes on either side of the lamp (Dec 14 2026). Until then
+    // there were two hands, mirror images that differed only by a pocket on the hidden face. Hand A turned end for end
+    // went on in hand B's place: same outline, same holes, plain edge hard against the screw head. That is how the first
+    // lamp was assembled (Robert found it, and asked why there were two hands at all). For a few hours that day the
+    // relief was a notch right through the leg, so that it showed; with one part there is nothing to tell apart.
+    double nr = (p("relZfar") - p("relZnear")) / 2, nz = -(p("relZfar") + p("relZnear")) / 2, rdx = sc + p("relDepth");
+    if (footMode) PX(Rect(y2 - p("relLen"), -p("relZfar"), y2 + 1, -p("relZnear")), -1, rdx, true, "screw head relief");
     // the head it clears: centre headFromEnd from the end of the housing, headBack behind the front, dia headD, height headH
     { double m1 = (-p("headFromEnd") - p("headD") / 2) - (y2 - p("relLen")), m2 = p("relZfar") - (p("headBack") + p("headD") / 2), m3 = (p("headBack") - p("headD") / 2) - p("relZnear"), m4 = sc + p("relDepth") - p("headH");
-      log.AppendLine(String.Format("  screw head relief margins: along length {0:F1}, toward bend {1:F1}, toward front {2:F1}, depth {3:F1}", m1, m2, m3, m4));
-      if (m1 < 1 || m2 < 1.5 || m3 < 1.5 || m4 < 0.5) log.AppendLine("  !! screw head relief is too tight");
+      // ASSUMED, not measured: the head stands on the lens-frame lap where the lap reaches it, so its top is stripT higher than headH
+      double lapUnder = p("headBack") - p("headD") / 2 < p("stripW") + p("stripBack") ? p("stripT") : 0; m4 -= lapUnder;
+      if (footMode) {
+        log.AppendLine(String.Format("  screw head relief margins: along length {0:F1}, toward bend {1:F1}, toward front {2:F1}, depth {3:F1} (head {4:F1} + lap {5:F1} under it; the foot leg stands {6:F1} off the housing as well)",
+          m1, m2, m3, m4, p("headH"), lapUnder, p("footClr") + 0.3 - sc));
+        if (m1 < 1 || m2 < 1.5 || m3 < 1.5 || m4 + p("footClr") + 0.3 - sc < 0.5) log.AppendLine("  !! screw head relief is too tight");
+      } else {
+        double f6 = (p("m6Clr") - 6.0) / 2, rl = p("relLen"), tl = xo - sc, tr = tl - p("relDepth"), armN = a.zScrew - nz;
+        double zN = ((bw - 2 * rl) * tl * tl + 2 * rl * tr * tr) / 6, sgN = p("knockN") * armN / zN;
+        log.AppendLine(String.Format("  ONE PART for both top corners: the same about its middle, a screw head relief at EACH edge. Pocket {0:F0} wide, {1:F1} into the edge, {2:F1} deep, round end.",
+          2 * nr, rl, p("relDepth")));
+        log.AppendLine(String.Format("  screw head relief: head as measured (centre {0:F1} from the end): bracket can move {1:F1} toward the end before the pocket meets it; the M6 lets it move {2:F1}. Clear at the sides by {3:F1}.",
+          p("headFromEnd"), m1, f6, Math.Min(m2, m3)));
+        log.AppendLine(String.Format("  screw head relief: depth margin {0:F1} if the head ({1:F1}) stands on the lap ({2:F1}, ASSUMED). The first brackets had this depth and sit over the screw on the lamp (Robert, Dec 14).",
+          m4, p("headH"), lapUnder));
+        log.AppendLine(String.Format("  leg at the reliefs: {0:F1} thick over the middle {1:F0} of its {2:F0} width, {3:F1} under each pocket: {4:F0} N sideways at the frame -> {5:F0} MPa there",
+          tl, bw - 2 * rl, bw, tr, p("knockN"), sgN));
+        if (m1 < f6 + 1 || m2 < 1.5 || m3 < 1.5) log.AppendLine("  !! screw head relief is too tight");
+        if (tr < 2.5) log.AppendLine("  !! under 2.5 mm of leg left over the screw head relief");
+        if (bw - 2 * rl < 8) log.AppendLine("  !! under 8 mm of full-thickness leg between the two reliefs");
+        if (sgN > 35) log.AppendLine("  !! over 35 MPa at the reliefs at the knock load");
+      }
       if (p("relZfar") > sf - 2) log.AppendLine("  !! relief runs into the bend"); }
     // The lens frame of the fixture laps back over the side flat and over the end, stripT proud (test print, Nov 24:
     // the leg sat on the lap and held the pad off the angled face). Step the inside of the leg clear of it.
@@ -536,18 +598,32 @@ public static class Gen {
       new double[] { a.cX - hs * a.dX - a.nX, a.cZ - hs * a.dZ - a.nZ }, new double[] { a.cX + hs * a.dX - a.nX, a.cZ + hs * a.dZ - a.nZ },
       new double[] { a.cX + hs * a.dX + (tp + 1) * a.nX, a.cZ + hs * a.dZ + (tp + 1) * a.nZ }, new double[] { a.cX - hs * a.dX + (tp + 1) * a.nX, a.cZ - hs * a.dZ + (tp + 1) * a.nZ } },
       a.yi - r, a.yi + r, true, "M6 slot middle");
-    double sp = p("brkScrewSpan") / 2;
-    CX(new double[][] { new double[] { a.yi - sp, a.zScrew, p("screwClrD") }, new double[] { a.yi + sp, a.zScrew, p("screwClrD") } },
+    // The two M3 holes. FOOT: round, because the feet carry the frame and set where it sits along the lamp. TOP BRACKET: slots
+    // along the length of the lamp, +/- brkScrewSlot, because the top is where the length errors of lamp and frame come out
+    // (Dec 14 2026: the frame came 1 long on a lamp length known to a sixteenth. The cocked top brackets of that day were
+    // the two hands swapped, not the float; the slots are there for the stack, which +/-1.9 did not cover on paper).
+    double sp = p("brkScrewSpan") / 2, ss = footMode ? 0 : p("brkScrewSlot"), sd = p("screwClrD");
+    if (ss > 0) {
+      // the two ends of one slot overlap, so they cannot share a sketch: near ends in one cut, far ends in another
+      CX(new double[][] { new double[] { a.yi - sp - ss, a.zScrew, sd }, new double[] { a.yi + sp - ss, a.zScrew, sd } }, a.jog - 1, a.jog + t + 1, true, "screw slot ends 1");
+      CX(new double[][] { new double[] { a.yi - sp + ss, a.zScrew, sd }, new double[] { a.yi + sp + ss, a.zScrew, sd } }, a.jog - 1, a.jog + t + 1, true, "screw slot ends 2");
+      PX(Rect(a.yi - sp - ss, a.zScrew - sd / 2, a.yi - sp + ss, a.zScrew + sd / 2), a.jog - 1, a.jog + t + 1, true, "screw slot 1");
+      PX(Rect(a.yi + sp - ss, a.zScrew - sd / 2, a.yi + sp + ss, a.zScrew + sd / 2), a.jog - 1, a.jog + t + 1, true, "screw slot 2");
+    } else CX(new double[][] { new double[] { a.yi - sp, a.zScrew, sd }, new double[] { a.yi + sp, a.zScrew, sd } },
       a.jog - 1, a.jog + t + 1, true, "screw holes");
     log.AppendLine(String.Format("  bracket: leg {0:F1} thick, air span front of lamp to block {1:F1}, pad {2:F1} long on a {3:F1} face, {4:F1} of pad beyond the slot",
       t, a.zb, lp, p("lightSlopeLen"), lp - p("insUpSlope") - hs - r));
-    { double fy = (p("m6Clr") - 6.0) / 2 + p("brkSeatClr");
-      log.AppendLine(String.Format("  float per bracket: {0:F1} along the length (M6 in a {1:F1} wide slot, plus the seat), {2:F1} along the slope; needs a washer of {3:F0} OD or more", fy, p("m6Clr"), (p("m6Slot") + p("m6Clr") - 6.0) / 2, p("m6Clr") + 7));
+    { double f6 = (p("m6Clr") - 6.0) / 2, f3 = (sd - 3.0) / 2, fy = f6 + f3 + ss;
+      log.AppendLine(String.Format("  float along the length of the lamp: +/-{0:F1} = M6 in a {1:F1} wide slot ({2:F1}) + M3 in {3:F1} holes ({4:F1}){5}; along the slope +/-{6:F1}; needs a washer of {7:F0} OD or more under the M6",
+        fy, p("m6Clr"), f6, sd, f3, ss > 0 ? String.Format(" + M3 slots ({0:F1}; {1:F1} wide x {2:F1} long, {3:F1} of leg beyond each end)", ss, sd, sd + 2 * ss, bw / 2 - sp - ss - sd / 2) : "", (p("m6Slot") + p("m6Clr") - 6.0) / 2, p("m6Clr") + 7));
+      // what that float has to cover: lamp length by tape, insert position at each end, frame cut and seating, prints
+      log.AppendLine(String.Format("  length stack it must cover: lamp length by tape 1.0, insert from each end 0.5 + 0.5, frame cut and seating 1.5 + 0.5, prints 0.5 -> {0:F1} worst case, {1:F1} root sum square",
+        1.0 + 0.5 + 0.5 + 1.5 + 0.5 + 0.5, Math.Sqrt(1.0 + 0.25 + 0.25 + 2.25 + 0.25 + 0.25)));
       if (p("flangeRelD") < p("insFlangeD") + 2 * ((p("m6Clr") - 6.0) / 2) + 0.5) log.AppendLine("  !! flange relief too small for the float along the length"); }
     if (lp > p("lightSlopeLen") - 1) log.AppendLine("  !! pad runs past the angled face");
     if (lp - p("insUpSlope") - hs - r < 3) log.AppendLine("  !! under 3 mm of pad beyond the M6 slot");
-    if (bw / 2 - sp - p("screwClrD") / 2 < 2.5) log.AppendLine("  !! bracket screws under 2.5 mm from the edge");
-    if (p("relDepth") > t - 2.5) log.AppendLine("  !! under 2.5 mm of leg left over the screw head relief");
+    if (bw / 2 - sp - ss - sd / 2 < (ss > 0 ? 1.5 : 2.5)) log.AppendLine("  !! bracket screws under " + (ss > 0 ? "1.5" : "2.5") + " mm from the edge");
+    if (footMode && p("relDepth") > t - 2.5) log.AppendLine("  !! under 2.5 mm of leg left over the screw head relief");
     // bending check on the leg: a sideways knock F on the frame corner, taken across the air span
     double F = p("knockN"), arm = a.zScrew, I = bw * t * t * t / 12, sig = F * arm * (t / 2) / I, defl = F * arm * arm * arm / (3 * p("petgcfE") * I);
     log.AppendLine(String.Format("  leg bending: {0:F0} N sideways at the frame, arm {1:F1} mm -> {2:F1} MPa, {3:F2} mm deflection (E {4:F0} MPa assumed)", F, arm, sig, defl, p("petgcfE")));
@@ -663,7 +739,7 @@ public static class Gen {
       if (gz < zLegTop) log.AppendLine("  !! gusset geometry inverted");
     }
     // ---- corners. Edges that stand vertical in the print get radii. Corners that touch the bed get 45 deg chamfers
-    // (a round tangent to the bed is an overhang). Bracket prints on its y1 face; the foot prints on its sole.
+    // (a round tangent to the bed is an overhang). Bracket prints on either flat face (y1 or y2); the foot prints on its sole.
     {
       double rv = p("visR"), re = p("edgeR"), xm = (a.jog + xo) / 2, ym = (y1 + y2) / 2;
       double pmx = ex + tp / 2 * a.nX, pmz = ez + tp / 2 * a.nZ;
@@ -696,11 +772,26 @@ public static class Gen {
         FilC(p("soleTopR"), "sole top edge, tail", V(xIn, yTop, zRear + 40));
         FilC(p("toeNoseR"), "toe top edge", V((xIn + xo) / 2, yThin, zFwd));
         Cham(p("bedCham"), "bed face chamfer", V(xIn + 15, Yb(zRear + 40), zRear + 40));
+        // L or R sunk into the underside of the sole, where it does not show: the side of the lamp the foot goes on AS YOU
+        // FACE THE DIFFUSER. Hand A is the left foot. Cut last, so the bed chamfer does not run round the letter.
+        SoleMark(sgn > 0 ? 'L' : 'R', (xIn + xo) / 2, -p("markZ"), p("markH"), p("markStroke"), p("markDepth"));
+        log.AppendLine(String.Format("  mark: '{0}' under the sole ({1} foot as you face the diffuser), {2:F0} high, strokes {3:F1} wide and {4:F1} deep, centred {5:F0} behind the front of the lamp on a sole {6:F1} wide",
+          sgn > 0 ? 'L' : 'R', sgn > 0 ? "left" : "right", p("markH"), p("markStroke"), p("markDepth"), p("markZ"), xo - xIn));
+        if (xo - xIn < p("markH") + 6) log.AppendLine("  !! the mark is within 3 mm of the edge of the sole");
+        if (-p("markZ") - p("markH") / 3 < zRear + 2 * p("bumpIn") + 6 || -p("markZ") > -p("footTabZ1") - 6) log.AppendLine("  !! the mark is near a bumper or under the tab");
       } else {
-        // bed-face edges, chained along tangents; the small relief arc at the inside of the bend is left as it is
-        ChamC(p("bedChamSmall"), "bed face chamfer", V(xo, y1, 0), V(sc, y1, -22), V(stX, y1, -5), V(a.jog, y1, a.zLeg - 6),
-          V(ex / 2 + tp * a.nX, y1, (ez - sf) / 2 + tp * a.nZ), V(ex / 2, y1, (ez - sf) / 2));
-        FilC(re, "top face edge", V(xo, y2, 0));
+        // Edges of the two flat faces, chained along tangents; the small relief arc at the inside of the bend is left as
+        // it is. Both faces get the bed chamfer: the part is the same about its middle and either face can go on the bed.
+        foreach (double yy in new double[] { y1, y2 })
+          ChamC(p("bedChamSmall"), yy == y1 ? "edge chamfer, face 1" : "edge chamfer, face 2", V(xo, yy, 0), V(sc, yy, -22), V(stX, yy, -5), V(a.jog, yy, a.zLeg - 6),
+            V(ex / 2 + tp * a.nX, yy, (ez - sf) / 2 + tp * a.nZ), V(ex / 2, yy, (ez - sf) / 2));
+        // The screw head reliefs, one at each edge. Cut after the chamfers, which find their edges by points the pockets
+        // remove. Round ends: the one on the bed prints as an arch.
+        double rl = p("relLen"), ya = Math.Min(y2 - rl + nr, y2), yb = Math.Max(y1 + rl - nr, y1);
+        CX(new double[][] { new double[] { ya, nz, 2 * nr } }, -1, rdx, true, "screw head relief 1, round end");
+        PX(Rect(ya, -p("relZfar"), y2 + 1, -p("relZnear")), -1, rdx, true, "screw head relief 1");
+        CX(new double[][] { new double[] { yb, nz, 2 * nr } }, -1, rdx, true, "screw head relief 2, round end");
+        PX(Rect(y1 - 1, -p("relZfar"), yb, -p("relZnear")), -1, rdx, true, "screw head relief 2");
         double left = Math.Sqrt((xo - sc) * (xo - sc) + (zO2 + sf) * (zO2 + sf)) - p("cornerRelBack") - p("cornerRelR") - 0.147 * p("bendOutR");
         log.AppendLine(String.Format("  plastic across the bend after the outside radius: about {0:F1}", left));
         if (left < 5.5) log.AppendLine("  !! under 5.5 mm of plastic across the bend");
@@ -811,6 +902,34 @@ public static class Gen {
     double[] b = (double[])cmp.GetBox(false, false);
     log.AppendLine(String.Format("  {0,-26} x {1,7:F1}..{4,7:F1}  y {2,7:F1}..{5,7:F1}  z {3,7:F1}..{6,7:F1}", System.IO.Path.GetFileNameWithoutExtension(file), b[0] * 1000, b[1] * 1000, b[2] * 1000, b[3] * 1000, b[4] * 1000, b[5] * 1000));
     return cmp;
+  }
+  // Perspective pictures of the whole assembly. Each view: file name, a standard view to start from and its id, turn about
+  // the screen's vertical and tilt about its horizontal (radians), and a zoom factor after fitting. The assembly is not
+  // saved here and perspective is switched off again at the end. lightbox_crop.py trims the pictures to the model.
+  public static string ViewSpec = "";
+  static void AssemblyViews(string dir, string imgDir) {
+    int e = 0, w = 0;
+    string path = dir + SEP + "lb_light_box.SLDASM";
+    if (imgDir == "") { log.AppendLine("!! views: give -ImgDir"); return; }
+    if (!System.IO.File.Exists(path)) { log.AppendLine("!! views: no assembly yet; run -What assembly first"); return; }
+    ModelDoc2 adoc = (ModelDoc2)sw.OpenDoc6(path, (int)swDocumentTypes_e.swDocASSEMBLY, (int)swOpenDocOptions_e.swOpenDocOptions_Silent, "", ref e, ref w);
+    if (adoc == null) { log.AppendLine("!! could not open the assembly, err " + e); return; }
+    adoc = (ModelDoc2)sw.ActivateDoc3(adoc.GetTitle(), false, (int)swRebuildOnActivation_e.swRebuildActiveDoc, ref e);
+    try { ((ModelView)adoc.ActiveView).FrameState = (int)swWindowState_e.swWindowMaximized; } catch (Exception) { }
+    string spec = ViewSpec != "" ? ViewSpec : "assem_persp_front.jpg,*Front,1,0.60,0.30,1.12;assem_persp_back.jpg,*Back,2,0.60,0.30,1.12;assem_persp_side.jpg,*Right,4,0.45,0.18,1.12";
+    System.Globalization.CultureInfo ci = System.Globalization.CultureInfo.InvariantCulture;
+    foreach (string one in spec.Split(';')) {
+      string[] v = one.Split(','); if (v.Length < 6) { log.AppendLine("!! views: bad entry " + one); continue; }
+      adoc.ShowNamedView2(v[1], int.Parse(v[2]));
+      ModelView mv = (ModelView)adoc.ActiveView;
+      mv.AddPerspective(); bool pers = mv.HasPerspective();
+      mv.RotateAboutCenter(double.Parse(v[4], ci), double.Parse(v[3], ci));
+      adoc.ViewZoomtofit2(); mv.ZoomByFactor(double.Parse(v[5], ci)); adoc.GraphicsRedraw2();
+      bool ok = adoc.Extension.SaveAs(imgDir + SEP + v[0], 0, (int)swSaveAsOptions_e.swSaveAsOptions_Silent | (int)swSaveAsOptions_e.swSaveAsOptions_Copy, null, ref e, ref w);
+      log.AppendLine(String.Format("  view {0}: from {1}, turn {2}, tilt {3}, zoom {4}; perspective {5}, {6} object sizes away; saved {7}", v[0], v[1], v[3], v[4], v[5], pers, mv.ObjectSizesAway, ok));
+    }
+    ((ModelView)adoc.ActiveView).RemovePerspective();
+    adoc.ShowNamedView2("*Isometric", 7); adoc.ViewZoomtofit2();
   }
   static void BuildAssembly(string dir, string imgDir) {
     int e = 0, w = 0;
@@ -1391,8 +1510,11 @@ public static class Gen {
     bool oldT = sw.GetUserPreferenceToggle((int)swUserPreferenceToggle_e.swSTLDontTranslateToPositive);
     sw.SetUserPreferenceIntegerValue((int)swUserPreferenceIntegerValue_e.swSTLQuality, (int)swSTLQuality_e.swSTLQuality_Fine);
     sw.SetUserPreferenceToggle((int)swUserPreferenceToggle_e.swSTLDontTranslateToPositive, true);
-    foreach (string n in parts) {
-      ModelDoc2 d = (ModelDoc2)sw.OpenDoc6(dir + "\\lb_" + n + ".SLDPRT", (int)swDocumentTypes_e.swDocPART, (int)swOpenDocOptions_e.swOpenDocOptions_Silent, "", ref e, ref w);
+    foreach (string n0 in parts) {
+      // "name=part": the print file lb_<name>_<tag>.STL comes from lb_<part>.SLDPRT (the one top bracket is built as
+      // lb_bracket_A and lb_bracket_B for the assembly, and they are the same part)
+      int q = n0.IndexOf('='); string n = q > 0 ? n0.Substring(0, q) : n0, src = q > 0 ? n0.Substring(q + 1) : n0;
+      ModelDoc2 d = (ModelDoc2)sw.OpenDoc6(dir + "\\lb_" + src + ".SLDPRT", (int)swDocumentTypes_e.swDocPART, (int)swOpenDocOptions_e.swOpenDocOptions_Silent, "", ref e, ref w);
       if (d == null) { log.AppendLine("!! could not open " + n); continue; }
       d = (ModelDoc2)sw.ActivateDoc3(d.GetTitle(), false, (int)swRebuildOnActivation_e.swDontRebuildActiveDoc, ref e);
       string stl = dir + "\\stl\\lb_" + n + "_" + tag + ".STL";
@@ -1436,6 +1558,7 @@ public static class Gen {
       if (what == "chanSide") BuildChannel(dir + SEP + "lb_channel_side.SLDPRT", imgDir, true);
       if (what == "chanEnd") BuildChannel(dir + SEP + "lb_channel_end.SLDPRT", imgDir, false);
       if (what == "assembly") BuildAssembly(dir, imgDir);
+      if (what == "views") AssemblyViews(dir, imgDir);
       if (what == "handleA") { sgn = 1; BuildHandle(dir + SEP + "lb_handle_A.SLDPRT", imgDir, "lb_handle_A"); }
       if (what == "handleB") { sgn = -1; BuildHandle(dir + SEP + "lb_handle_B.SLDPRT", imgDir, "lb_handle_B"); }
       if (what == "bar") BuildBar(dir + SEP + "lb_handle_bar.SLDPRT", imgDir);
@@ -1459,4 +1582,5 @@ $keys = @(); $vals = @()
 foreach ($prop in $params.PSObject.Properties) { $keys += $prop.Name; $vals += [double]$prop.Value }
 Add-Type -TypeDefinition $code -ReferencedAssemblies $refs
 foreach ($r in $refs) { [Reflection.Assembly]::LoadFrom($r) | Out-Null }
+[Gen]::ViewSpec = $Views
 [Gen]::Run($outDir, $What, $ImgDir, $StlTag, $StlParts, [string[]]$keys, [double[]]$vals, $LockWaitS)
