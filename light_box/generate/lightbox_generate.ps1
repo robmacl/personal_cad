@@ -356,6 +356,42 @@ public static class Gen {
     Name(f, name);
     return f;
   }
+  // Try-out: make each set of edges a fillet in turn, say which worked, then take them all away again. For finding out
+  // which corners SolidWorks will round together without a five-minute rebuild for every guess.
+  static void TrySeq(string label, double r, params double[][][] sets) { double[] rr = new double[sets.Length]; for (int i = 0; i < rr.Length; i++) rr[i] = r; TrySeqR(label, rr, false, sets); }
+  static void TrySeqR(string label, double[] rr, bool chain, params double[][][] sets) {
+    List<Feature> made = new List<Feature>(); StringBuilder sb = new StringBuilder();
+    int mark = log.Length, k = 0;
+    foreach (double[][] pts in sets) {
+      doc.ClearSelection2(true);
+      int n = 0;
+      foreach (double[] q in pts) if (Pick(q, false, true, 1, "try")) n++;
+      Feature f = n == pts.Length ? (Feature)doc.FeatureManager.FeatureFillet3(chain ? 195 : 194, rr[k] * MM, 0, 0, 0, 0, 0, null, null, null, null, null, null, null) : null;
+      sb.Append(" r" + rr[k].ToString("0.0") + (f != null ? " ok" : (n < pts.Length ? " PICK(" + n + "/" + pts.Length + ")" : " FAIL")));
+      if (f != null) made.Add(f);
+      k++;
+    }
+    log.Length = mark;
+    log.AppendLine("  try " + label + (chain ? " (chain)" : "") + ":" + sb);
+    for (int i = made.Count - 1; i >= 0; i--) { doc.ClearSelection2(true); made[i].Select2(false, 0); doc.Extension.DeleteSelection2((int)swDeleteSelectionOptions_e.swDelete_Absorbed); }
+  }
+  // every edge that passes within rad of the model point: its two ends (model mm, x as hand A)
+  static void EdgesNear(string label, double[] q, double rad) {
+    object[] bodies = (object[])((PartDoc)doc).GetBodies2((int)swBodyType_e.swSolidBody, true);
+    double x = sgn * q[0] * MM, y = q[1] * MM, z = q[2] * MM;
+    log.AppendLine(String.Format("  edges within {0:F1} of {1} ({2:F2}, {3:F2}, {4:F2}):", rad, label, q[0], q[1], q[2]));
+    if (bodies != null) foreach (Body2 bd in bodies) foreach (object o in (object[])bd.GetEdges()) {
+      Edge ed = (Edge)o; double[] c = (double[])ed.GetClosestPointOn(x, y, z);
+      if (c == null) continue;
+      double dd = Math.Sqrt((c[0] - x) * (c[0] - x) + (c[1] - y) * (c[1] - y) + (c[2] - z) * (c[2] - z)) / MM;
+      if (dd > rad) continue;
+      Vertex v0 = (Vertex)ed.GetStartVertex(), v1 = (Vertex)ed.GetEndVertex();
+      double[] a0 = v0 == null ? null : (double[])v0.GetPoint(), a1 = v1 == null ? null : (double[])v1.GetPoint();
+      log.AppendLine(String.Format("    {0:F2} away: {1} -> {2}", dd,
+        a0 == null ? "closed" : String.Format("({0:F2}, {1:F2}, {2:F2})", sgn * a0[0] / MM, a0[1] / MM, a0[2] / MM),
+        a1 == null ? "closed" : String.Format("({0:F2}, {1:F2}, {2:F2})", sgn * a1[0] / MM, a1[1] / MM, a1[2] / MM)));
+    }
+  }
   // 45 deg chamfer round the face that contains the model point (the bed face of a print)
   static Feature Cham(double w, string name, double[] q) {
     doc.ClearSelection2(true);
@@ -512,14 +548,29 @@ public static class Gen {
         Yb(z0 + u1) - d, Yb(z0 + w) + 1, true, "mark R leg");
     }
   }
+  // Second moment of a stack of rectangles { width, y0, y1 } about their common centroid, and the greatest distance from it.
+  static double[] SectI(params double[][] rc) {
+    double A = 0, m = 0, top = 0;
+    foreach (double[] q in rc) { double h = q[2] - q[1]; if (h <= 0) continue; A += q[0] * h; m += q[0] * h * (q[1] + q[2]) / 2; top = Math.Max(top, q[2]); }
+    double c = m / A, I = 0;
+    foreach (double[] q in rc) { double h = q[2] - q[1]; if (h <= 0) continue; I += q[0] * h * h * h / 12 + q[0] * h * Math.Pow((q[1] + q[2]) / 2 - c, 2); }
+    return new double[] { I, Math.Max(c, top - c) };
+  }
   // The lamp leans back leanDeg. In the lamp's own frame the table is then a plane that drops toward the front:
   // y of the table under a point at z. The sole is footTailT thick at its tail and grows forward.
-  static double Yb(double z) { return p("footEndClr") + p("footTailT") + (z + p("lightH") + p("footBack")) * Math.Tan(p("leanDeg") * Math.PI / 180); }
+  // Dec 14 2026 (Robert: add material rather than cut away at the foot): the two pads are ADDED under the sole, soleRelief
+  // thick, so the table is that much further down and the sole between the pads keeps its full thickness. The lamp stands
+  // soleRelief higher than on the feet before this. With soleRelief 0 this is the flat-soled foot again.
+  static double Yb(double z) { return p("footEndClr") + p("footTailT") + p("soleRelief") + (z + p("lightH") + p("footBack")) * Math.Tan(p("leanDeg") * Math.PI / 180); }
   static void BuildBracket(string path, string imgDir, string tag) {
     if (!OpenOrNew(path)) return;
     Lay a = L();
     double t = p("brkT"), tp = p("padT"), lp = p("padLen"), bw = p("brkW"), sf = p("lightSideFlat");
     double y1 = a.yi - bw / 2, y2 = a.yi + bw / 2;
+    // FOOT, Dec 15 2026: its leg and pad are footLegUp wider at the edge away from the sole (the top of the print). The
+    // 2 mm round that now runs along that edge of the outer face took 2 of the 3.1 between the upper M3 hole and the
+    // edge (Robert saw it in the assembly). Material is added, not taken from the round. The holes stay where the cap has them.
+    if (footMode) y1 -= p("footLegUp");
     double zJ = a.zb - p("jogBelow") - a.jog;
     double sc = p("sideClr");                                       // air between the leg and the side flat: the M6 seats the pad, the leg floats
     if (sc > a.jog - 0.3) log.AppendLine("  !! side clearance leaves no joggle");
@@ -623,6 +674,12 @@ public static class Gen {
     if (lp > p("lightSlopeLen") - 1) log.AppendLine("  !! pad runs past the angled face");
     if (lp - p("insUpSlope") - hs - r < 3) log.AppendLine("  !! under 3 mm of pad beyond the M6 slot");
     if (bw / 2 - sp - ss - sd / 2 < (ss > 0 ? 1.5 : 2.5)) log.AppendLine("  !! bracket screws under " + (ss > 0 ? "1.5" : "2.5") + " mm from the edge");
+    if (footMode) {
+      double wall = (a.yi - sp - sd / 2) - y1, flat = wall - p("soleTopR"), headD = 5.5;
+      log.AppendLine(String.Format("  upper M3 hole: {0:F1} of leg between the hole and the edge ({1:F1} until Dec 15), {2:F1} of it flat inside the {3:F1} round; a {4:F1} screw head has {5:F1} of flat beyond it, a 7 washer {6:F1}",
+        wall, wall - p("footLegUp"), flat, p("soleTopR"), headD, flat - (headD - sd) / 2, flat - (7.0 - sd) / 2));
+      if (flat < 2.5) log.AppendLine("  !! under 2.5 mm of flat between the upper M3 hole and the round on the edge");
+    }
     if (footMode && p("relDepth") > t - 2.5) log.AppendLine("  !! under 2.5 mm of leg left over the screw head relief");
     // bending check on the leg: a sideways knock F on the frame corner, taken across the air span
     double F = p("knockN"), arm = a.zScrew, I = bw * t * t * t / 12, sig = F * arm * (t / 2) / I, defl = F * arm * arm * arm / (3 * p("petgcfE") * I);
@@ -633,12 +690,25 @@ public static class Gen {
       double fc = p("footClr"), yTop = p("footEndClr"), yBot = Yb(a.zTop + p("footFwd")) + 2, yThin = a.bumpY + p("footBlockClr");
       double zRear = -(p("lightH") + p("footBack")), zStep = a.zRearOut - 0.8, zFwd = a.zTop + p("footFwd");
       double xIn = ex - 0.1, zLegTop = zJ + sc;
+      // Dec 14 2026, from the lamp in use: the sole is RELIEVED in the middle, so it stands on a pad at each end, and the
+      // tail has a rail along each edge. The names: relief depth, the two ends of the relief, rail height at the tail end
+      // and at the front of the inner rib, rib width, where the 45 deg lead-in ends, where the inner rib levels off.
+      double solRel = p("soleRelief"), zPadR = zRear + p("solePadRear"), zPadF = zFwd - p("solePadFront");
+      // Dec 15 2026 (Robert, from the slicer preview). The tail end LEANS IN by the lean of the lamp, the mirror of the toe:
+      // drawn square to the lamp it leaned out by that much on the table, which was nobody's intention. Its foot stays at
+      // zRear, so the stance is the same. The rails rise from the sole top on a plain 45 deg ramp starting at zRamp, just
+      // past the corner radius: no step (the step was square to the lamp too, so it overhung on the bed).
+      double tailA = 2 * p("leanDeg") * Math.PI / 180, tailIn = (Yb(zRear) - yTop) * Math.Tan(tailA), zRamp = zRear + tailIn + p("footCornerR") / Math.Cos(tailA) + 0.5;
+      double ribE = p("ribEndH"), ribF = p("ribFrontH"), ribW = p("ribW"), ribLead = zRamp + ribE, ribK = ez + tp * a.nZ - 1.5;
       // leg and pad carried down to the sole, standing fc off the housing (end-cap laps, screw heads)
       double fs = (fc + 0.3 - fc * a.nX) / a.dX, fz = -sf + fc * a.nZ + fs * a.dZ;
       PY(new double[][] { new double[] { fc + 0.3, fz }, new double[] { fc + 0.3, zLegTop }, new double[] { xo, zLegTop }, new double[] { xo, zO2 },
         new double[] { ex + tp * a.nX, ez + tp * a.nZ }, new double[] { ex + fc * a.nX, ez + fc * a.nZ } }, y2 - 0.5, yTop + 0.5, false, "foot leg");
       PY(Rect(xIn, zRear, xo, zStep), yTop, yBot, false, "sole under the housing");
       PY(Rect(xIn, zStep - 0.5, xo, zFwd), yThin, yBot, false, "sole under the block");
+      { double tc = Math.Cos(tailA), ts = Math.Sin(tailA), yb = Yb(zRear);     // up the tail end face: (y, z) = (-tc, ts)
+        PX(new double[][] { new double[] { yb + 4 * tc, zRear - 4 * ts }, new double[] { yb - 14 * tc, zRear + 14 * ts }, new double[] { yb - 14 * tc, zRear - 6 }, new double[] { yb + 4 * tc, zRear - 6 } },
+          xIn - 1, xo + 1, true, "tail end, leaning in"); }
       // ---- from the first test print of the foot (Nov 24)
       // The M6 is on the angled face, so its axis lies in the plane of the housing end. Nothing but friction stopped
       // the foot swivelling about it, and the housing end did not touch the sole at all (it stood on one screw head).
@@ -670,10 +740,11 @@ public static class Gen {
         log.AppendLine(String.Format("  end relief: sole top dropped to {0:F1} below the housing end from z {1:F0} forward; the corner screw head stands {2:F1} proud there (lap {3:F1} + head {4:F1})",
           endRelY, stZ, p("stripT") + p("endHeadH"), p("stripT"), p("endHeadH"))); }
       // toe: the sole simply runs on footFwd in front of the cap at the same level; its front top edge is rounded off below
-      // 45 deg gusset under the part of the leg that sits in the block seat, outside the bumper face of the block
-      double gx = a.bumpX + 0.4, gz = a.zLeg - (yThin - y2);
-      PX(new double[][] { new double[] { y2 - 0.5, zLegTop - 0.5 }, new double[] { y2 - 0.5, a.zLeg }, new double[] { y2, a.zLeg }, new double[] { yThin + 0.5, gz }, new double[] { yThin + 0.5, zLegTop - 0.5 } },
-        gx, xo, false, "seat gusset");
+      // The part of the leg that sits in the block seat is carried straight down to the toe, outside the bumper face of the
+      // block. Until Dec 15 2026 a 45 deg gusset stood under it, which left an acute undercut against the toe (Robert:
+      // "extend this plate forward to fill in the gap"). Nothing lives in that gap: the cap ends at its bumper face.
+      double gx = a.bumpX + 0.4;
+      PX(Rect(y2 - 0.5, zLegTop - 0.5, yThin + 0.5, a.zLeg), gx, xo, false, "leg carried down to the toe");
       // diagonal brace: a web outside the side plane of the housing, from the top of the bracket down to the tail of the sole.
       // With bumpers at the two ends of the sole the lamp's weight lands between them; this makes that span a deep beam (creep).
       double zW = zO2 + 1, bx0 = fc + 0.3, rT = p("footCornerR");
@@ -681,9 +752,23 @@ public static class Gen {
       // held below a tool cylinder of radius toolR about it (it drops steeply behind the leg, then runs shallow to the tail).
       double tR = p("toolR"), s0 = (bx0 - a.cX) / a.nX, zLos = a.cZ + s0 * a.nZ, zC = zLos + tR / Math.Abs(a.nX), yCut = a.yi + tR;
       if (zC > zW - 10) { zC = zW - 10; log.AppendLine("  !! brace cannot clear the M6 tool line"); }
-      PX(new double[][] { new double[] { yTop + 0.5, zRear + rT }, new double[] { yTop - p("footBraceEnd"), zRear + rT }, new double[] { yCut, zC },
+      // Dec 14 2026: at the tail the brace used to run out to footBraceEnd (3). It now stands ribEndH there, reached by a
+      // 45 deg ramp from the sole top, to match the inner rib: the two make the tail a channel. Still under the tool line.
+      PX(new double[][] { new double[] { yTop + 0.5, zRamp }, new double[] { yTop, zRamp }, new double[] { yTop - ribE, ribLead }, new double[] { yCut, zC },
         new double[] { y1, zW - 6 }, new double[] { y1, zW }, new double[] { yTop + 0.5, zW } },
         bx0, xo, false, "side brace");
+      // INNER RIB (his son's idea, Dec 14): a second rail along the tail, at the edge toward the middle of the lamp, opposite
+      // the brace. The M6 is driven from the other side, so no tool line limits it; the fender washer under the M6 does.
+      // Dec 15: it is built here, before any rounding, flush with the edge of the sole, and it runs INTO the pad on the
+      // angled face. Its front is the plane the foot leg already stands on, footClr off the angled face of the housing, so
+      // the end of the pad is buried in it up to the height of the rib. (It used to stop square 1.4 short: a slit.)
+      double soX = ex + fc * a.nX, soZ = ez + fc * a.nZ, soK = a.dZ / a.dX, zSoIn = soZ + (xIn - soX) * soK, zSoOut = soZ + (xIn + ribW - soX) * soK;
+      PX(new double[][] { new double[] { yTop + 0.5, zRamp }, new double[] { yTop, zRamp }, new double[] { yTop - ribE, ribLead }, new double[] { yTop - ribF, ribK },
+        new double[] { yTop - ribF, zSoIn }, new double[] { yTop + 0.5, zSoIn } }, xIn, xIn + ribW, false, "inner rib");
+      PY(new double[][] { new double[] { xIn, zSoIn - 0.5 }, new double[] { xIn + ribW, zSoIn - 0.5 }, new double[] { xIn + ribW, zSoOut }, new double[] { xIn, zSoIn } },
+        yTop - ribF, yTop + 0.5, false, "inner rib root");
+      if (ribK > zSoIn - 2) log.AppendLine("  !! the inner rib reaches full height less than 2 mm from its front");
+      if (yTop - ribE < yCut + 1) log.AppendLine("  !! the brace at the tail is as high as the M6 tool line allows");
       { double wt = xo - bx0, zh = -p("lightWingDepth"), hh = (Yb(zh) - yCut) + (y1 < yCut && zh > zC ? (yCut - y1) * (zh - zC) / (zW - 6 - zC) : 0);   // depth of web + sole where the housing ends
         // Balance: the fixture alone balances cgInset in front of the wing back (Robert, on a straightedge). The frame and
         // diffuser pull the centre of gravity of the whole lamp forward. Bumpers sit bumpIn from each end of the sole.
@@ -703,22 +788,35 @@ public static class Gen {
           log.AppendLine(String.Format("  toe: front bumper carries {0:F0} N, {1:F0} mm in front of the block -> {2:F2} MPa sustained at the root ({3:F1} deep there)", Rf, toeArm, Rf * toeArm / Zt, Yb(a.zTop) - yThin)); }
         // Section where the housing ends (the brace is at its shallowest under load there): sole as flange, brace as web.
         double Mb = W * la * lb / span, Mh = W * la / span * (zh - zBr);
-        double tf = Yb(zh) - yTop, bf = xo - xIn, hw = hh - tf, Af = bf * tf, Aw = wt * hw, yc = (Af * tf / 2 + Aw * (tf + hw / 2)) / (Af + Aw);
+        hh -= solRel;
+        double tf = Yb(zh) - yTop - solRel, bf = xo - xIn, hw = hh - tf, Af = bf * tf, Aw = wt * hw, yc = (Af * tf / 2 + Aw * (tf + hw / 2)) / (Af + Aw);
         double It = bf * tf * tf * tf / 12 + Af * (yc - tf / 2) * (yc - tf / 2) + wt * hw * hw * hw / 12 + Aw * (tf + hw / 2 - yc) * (tf + hw / 2 - yc);
         double sg = Mh * Math.Max(yc, hh - yc) / It, sg0 = Mb * (tf / 2) / (bf * tf * tf * tf / 12);
         log.AppendLine(String.Format("  foot span between bumpers {0:F0}; {1:F0} N per foot landing {2:F0} from the front one -> {3:F0} N.mm at the load, {4:F0} where the housing ends", span, W, la, Mb, Mh));
         log.AppendLine(String.Format("  foot sustained bending where the housing ends: sole + brace {0:F0} deep -> {1:F2} MPa (sole alone, at the load, would be {2:F1} MPa)", hh, sg, sg0));
         // The tail is a cantilever from where the housing ends back to the rear bumper, and both the wedge and the brace
         // thin out along it: find the worst section rather than trust the one at the housing.
-        double worst = 0, zWorst = 0, Rr = W * la / span;
+        // The same scan gives the spring of the tail: deflection at the rear pad per newton there, summed section by section.
+        // Beside it, the foot as it was until Dec 14 (flat sole, one brace running out to footBraceEnd), for comparison.
+        double worst = 0, zWorst = 0, Rr = W * la / span, tipC = 0, tipC0 = 0, be = p("footBraceEnd");
         for (double zz = zBr + 2; zz <= zh; zz += 2) {
-          double top = zz >= zC ? yCut + (y1 - yCut) * Math.Min(1, (zz - zC) / (zW - 6 - zC)) : (zz < zRear + rT ? yTop : (yTop - p("footBraceEnd")) + (yCut - (yTop - p("footBraceEnd"))) * (zz - zRear - rT) / (zC - zRear - rT));
-          double f1 = Yb(zz) - yTop, w1 = Math.Max(0, yTop - top), A1 = bf * f1, A2 = wt * w1, c1 = (A1 * f1 / 2 + A2 * (f1 + w1 / 2)) / (A1 + A2);
-          double I1 = bf * f1 * f1 * f1 / 12 + A1 * (c1 - f1 / 2) * (c1 - f1 / 2) + wt * w1 * w1 * w1 / 12 + A2 * (f1 + w1 / 2 - c1) * (f1 + w1 / 2 - c1);
-          double s1 = Rr * (zz - zBr) * Math.Max(c1, f1 + w1 - c1) / I1;
+          double steep = yCut + (y1 - yCut) * Math.Min(1, (zz - zC) / (zW - 6 - zC));
+          double top = zz >= zC ? steep : (zz < zRamp ? yTop : (zz < ribLead ? yTop - (zz - zRamp) : (yTop - ribE) + (yCut - (yTop - ribE)) * (zz - ribLead) / (zC - ribLead)));
+          double top0 = zz >= zC ? steep : (zz < zRear + rT ? yTop : (yTop - be) + (yCut - (yTop - be)) * (zz - zRear - rT) / (zC - zRear - rT));
+          double f1 = Yb(zz) - yTop - (zz > zPadR && zz < zPadF ? solRel : 0), w1 = Math.Max(0, yTop - top);
+          double w2 = zz < zRamp ? 0 : (zz < ribLead ? zz - zRamp : (zz < ribK ? ribE + (ribF - ribE) * (zz - ribLead) / (ribK - ribLead) : ribF));
+          double[] q1 = SectI(new double[] { bf, 0, f1 }, new double[] { wt, f1, f1 + w1 }, new double[] { ribW, f1, f1 + w2 });
+          double f0 = Yb(zz) - yTop - solRel;      // the old sole: no pads under it
+          double[] q0 = SectI(new double[] { bf, 0, f0 }, new double[] { wt, f0, f0 + Math.Max(0, yTop - top0) });
+          double s1 = Rr * (zz - zBr) * q1[1] / q1[0];
           if (s1 > worst) { worst = s1; zWorst = zz; }
+          tipC += (zz - zBr) * (zz - zBr) / (p("petgE") * q1[0]) * 2; tipC0 += (zz - zBr) * (zz - zBr) / (p("petgE") * q0[0]) * 2;
         }
-        double tipE = Rr * Math.Pow(zh - zBr, 3) / (3 * p("petgE") * It);
+        double tipE = Rr * tipC, push = p("lightL") / (2 * (zFwd - zRear));
+        log.AppendLine(String.Format("  tail spring (solid section, E {0:F0}): {1:F1} um per N at the rear pad; the Dec 14 foot, flat sole and one brace, {2:F1}: {3:F2} times as stiff",
+          p("petgE"), 1000 * tipC, 1000 * tipC0, tipC0 / tipC));
+        log.AppendLine(String.Format("  tail spring: a push of 10 N at the top of the lamp puts about {0:F0} N on each rear pad -> {1:F2} mm there, {2:F1} mm at the top (was {3:F1}); the tail is one spring of several",
+          10 * push, 10 * push * tipC, 10 * push * tipC * p("lightL") / (zFwd - zRear), 10 * push * tipC0 * p("lightL") / (zFwd - zRear)));
         log.AppendLine(String.Format("  creep: rear bumper carries {0:F1} N, front {1:F1} N per foot; worst sustained stress along the tail {2:F2} MPa at z {3:F0}", Rr, W - Rr, worst, zWorst));
         log.AppendLine(String.Format("  creep: tail deflects about {0:F2} mm at the bumper when new (E {1:F0}); three times that over years would add {2:F2} deg of lean", tipE, p("petgE"), Math.Atan2(3 * tipE, span) * 180 / Math.PI));
         if (worst > 1.0) log.AppendLine("  !! sustained stress over 1 MPa: creep"); }
@@ -728,15 +826,14 @@ public static class Gen {
         xT - 5, xo + 5, true, "table plane");
       // the side screw-head relief carried through to the end
       PX(Rect(y2 - p("relLen"), -p("relZfar"), yTop - 0.2, -p("relZnear")), -1, sc + p("relDepth"), true, "screw head relief to the end");
-      double thin = Yb(zStep) - yThin, wS = xo - xIn;
-      log.AppendLine(String.Format("  foot: sole {0:F1} wide, z {1:F1}..{2:F1} ({3:F0} long); a wedge {4:F1} thick at the tail, {5:F1} under the front of the housing, {6:F1} at the toe root",
-        wS, zRear, zFwd, zFwd - zRear, Yb(zRear) - yTop, Yb(0) - yTop, Yb(a.zTop) - yThin));
+      double thin = Yb(zStep) - yThin - (zStep > zPadR && zStep < zPadF ? solRel : 0), wS = xo - xIn;
+      log.AppendLine(String.Format("  foot: sole {0:F1} wide, z {1:F1}..{2:F1} ({3:F0} long); a wedge {4:F1} thick at the tail (pad included), {5:F1} under the front of the housing (over the relief), {6:F1} at the toe root (pad included)",
+        wS, zRear, zFwd, zFwd - zRear, Yb(zRear) - yTop, Yb(0) - yTop - solRel, Yb(a.zTop) - yThin));
       log.AppendLine(String.Format("  foot: housing end sits {0:F1} above the sole (end screw heads {1:F1}), cap {2:F1} above it; the housing end is {3:F1} off the table at its back edge and {4:F1} at its front",
         yTop, p("endHeadH"), p("footBlockClr"), Yb(-p("lightH")), Yb(0)));
       log.AppendLine(String.Format("  foot: stance front to back {0:F0} mm, {1:F0} behind the housing back, {2:F0} in front of the frame", zFwd - zRear, p("footBack"), p("footFwd")));
       if (yTop < p("endHeadH") + 0.5) log.AppendLine("  !! sole under 0.5 clear of the end screw heads");
       if (thin < 2.5) log.AppendLine("  !! sole under the block is under 2.5 thick");
-      if (gz < zLegTop) log.AppendLine("  !! gusset geometry inverted");
     }
     // ---- corners. Edges that stand vertical in the print get radii. Corners that touch the bed get 45 deg chamfers
     // (a round tangent to the bed is an overhang). Bracket prints on either flat face (y1 or y2); the foot prints on its sole.
@@ -751,7 +848,7 @@ public static class Gen {
         ChamE(rv, "pad end corners", V(pmx, y1, pmz), V(pmx, y2, pmz));
         Fil(p("bendOutR"), "outside of the bend", V(xo, ym, zO2));
       }
-      Fil(rv * 0.75, "leg top outer edge", V(xo, ym, a.zLeg));
+      if (!footMode) Fil(rv * 0.75, "leg top outer edge", V(xo, ym, a.zLeg));
       Fil(rv * 0.75, "pad end outer edge", V(ex + tp * a.nX, ym, ez + tp * a.nZ));
       Fil(re, "leg top inner edge", V(a.jog, ym, a.zLeg));
       Fil(re, "pad end inner edge", V(ex, ym, ez));
@@ -760,25 +857,105 @@ public static class Gen {
         double zRear = -(p("lightH") + p("footBack")), zFwd = a.zTop + p("footFwd"), xIn = ex - 0.1, bx0 = fc + 0.3;
         double fs = (fc + 0.3 - fc * a.nX) / a.dX, fz = -sf + fc * a.nZ + fs * a.dZ, rT = p("footCornerR");
         double s0 = (bx0 - a.cX) / a.nX, zC = a.cZ + s0 * a.nZ + p("toolR") / Math.Abs(a.nX), yCut = a.yi + p("toolR"), zW = zO2 + 1;
-        Fil(rT, "sole tail corners", V(xo, yTop + 2, zRear), V(xIn, yTop + 2, zRear));
+        double tailA = 2 * p("leanDeg") * Math.PI / 180, tailIn = (Yb(zRear) - yTop) * Math.Tan(tailA), zRamp = zRear + tailIn + rT / Math.Cos(tailA) + 0.5;
+        double solRel = p("soleRelief"), zPadR = zRear + p("solePadRear"), zPadF = zFwd - p("solePadFront");
+        double ribE = p("ribEndH"), ribF = p("ribFrontH"), ribW = p("ribW"), ribLead = zRamp + ribE, ribK = ez + tp * a.nZ - 1.5, rs = p("soleTopR");
+        double xT = xIn - p("footTabIn"), zT1 = -p("footTabZ1"), zT2 = -p("footTabZ2");
+        double zOutR = ez + tp * a.nZ + (xIn + ribW - (ex + tp * a.nX)) * a.dZ / a.dX;                 // where the rib's side meets the outer face of the pad
+        double zmB = (ribLead + zC) / 2, ymB = (yTop - ribE) + (yCut - (yTop - ribE)) * (zmB - ribLead) / (zC - ribLead);   // a point on the brace top, mid tail
+        double zmR = (ribLead + ribK) / 2, ymR = (yTop - ribE) - (ribF - ribE) * (zmR - ribLead) / (ribK - ribLead);         // and on the rib top
+        // 1. corners seen from above (edges that stand upright in the print)
+        { double zTc = zRear + (Yb(zRear) - (yTop + 2)) * Math.Tan(tailA);      // the leaning tail end, at the height of the pick point
+          Fil(rT, "sole tail corners", V(xo, yTop + 2, zTc), V(xIn, yTop + 2, zTc)); }
         Fil(p("footFrontR"), "sole front corners", V(xo, Yb(zFwd) - 3, zFwd), V(xIn, Yb(zFwd) - 3, zFwd));
-        { double xT = xIn - p("footTabIn"), zT1 = -p("footTabZ1"), zT2 = -p("footTabZ2");
-          Fil(p("footTabR"), "tab corners", V(xT, yTop + 2, zT1), V(xT, yTop + 2, zT2));
-          Fil(3, "tab roots", V(xIn, yTop + 2, zT1), V(xIn, yTop + 2, zT2)); }
+        Fil(p("footTabR"), "tab corners", V(xT, yTop + 2, zT1), V(xT, yTop + 2, zT2));
+        Fil(3, "tab roots", V(xIn, yTop + 2, zT1), V(xIn, yTop + 2, zT2));
+        // 2. corners seen from the side: the outline of the brace and of the rib
         Fil(p("braceKinkR"), "brace kink", V((bx0 + xo) / 2, yCut, zC));
         Fil(rv, "brace top corner", V((bx0 + xo) / 2, y1, zW - 6));
+        Fil(p("rampFootR"), "ramp foot, brace", V((bx0 + xo) / 2, yTop, zRamp));
+        Fil(p("rampFootR"), "ramp foot, rib", V(xIn + ribW / 2, yTop, zRamp));
+        Fil(p("rampTopR"), "ramp top, brace", V((bx0 + xo) / 2, yTop - ribE, ribLead));
+        Fil(p("rampTopR"), "ramp top, rib", V(xIn + ribW / 2, yTop - ribE, ribLead));
+        // 3. inside corners
         Fil(p("insideR"), "inside corner of the foot leg", V(fc + 0.3, (y2 + yTop) / 2, fz));
         Fil(p("insideR"), "brace to sole", V(bx0, yTop, zC - 20));
-        FilC(p("soleTopR"), "sole top edge, tail", V(xIn, yTop, zRear + 40));
-        FilC(p("toeNoseR"), "toe top edge", V((xIn + xo) / 2, yThin, zFwd));
+        Fil(p("insideR"), "inner rib to sole", V(xIn + ribW, yTop, zmR));
+        // a small radius here: the fender washer under the M6 comes down past the top of the rib, and whatever this corner
+        // takes along the face of the pad comes off the room the washer has before it rides up on something
+        Fil(p("edgeR"), "inner rib to pad", V(xIn + ribW, yTop - ribF / 2, zOutR));
+        // SEAT OF THE CAP (Robert, Dec 15: some fillet on the inner corners where the frame sits, for stress). The wall that
+        // carries the frame rises from the toe, and its root lies in a layer of the print: a sideways knock on the frame
+        // pulls that corner open across the layers. Rounds at the foot of the wall (inside, and round its front end), at its
+        // root corner behind the cap, and at the step up from the toe: one feature, so the corners between them blend.
+        // They go in BEFORE the edge radius, and run out flush at the two sides of the foot. The edge of the toe then joins
+        // the front edge of the leg in one smooth line through the end of the round, so the toe takes the same radius as
+        // everything else (it had toeNoseR, 5, of its own until now; a second radius cannot stop part way along that line).
+        // The cap stands footBlockClr above the toe and 0.4 from the wall: a round of seatR passes under its edge. Logged.
+        { double zStep = a.zRearOut - 0.8, zLegTop = zJ + sc, gx = a.bumpX + 0.4, sr = p("seatR");
+          double[] e1 = V(gx, yThin, (zStep + a.zLeg) / 2), e2 = V((gx + xo) / 2, yThin, a.zLeg), e6 = V((xIn + gx) / 2, yThin, zStep);
+          double[] e5 = V(gx, (y2 + yTop) / 2, zLegTop), e3 = V(gx, yTop, (zLegTop + zStep) / 2), e4 = V(gx, (yTop + yThin) / 2, zStep), e7 = V((stX + gx) / 2, yTop, zLegTop);
+          // The leg's front inner edge already has a small round (edgeR) that runs down the front corner of this wall, so
+          // the two edges at the foot of the wall are joined by a short arc: they have to be picked as a tangent chain.
+          // (Found with TrySeq and EdgesNear, Dec 15: picked as two plain edges, SolidWorks refused at every radius.)
+          { int mk = log.Length;
+            Feature fSeat = FilC(sr, "seat of the cap, inside corners", e1, e2, e6, e5, e3, e4, e7);
+            if (fSeat == null) {
+              log.Length = mk;
+              log.AppendLine("  cap seat: SolidWorks would not make the rounds as one feature; made as three");
+              FilC(sr, "seat: foot of the wall", e1, e2);
+              Fil(sr, "seat: wall root", e5, e3, e4, e7);
+              Fil(sr, "seat: step to toe", e6);
+            } }
+          double dW = gx - a.bumpX, dS = a.zRearOut - zStep, hW = sr - Math.Sqrt(Math.Max(0, sr * sr - (sr - dW) * (sr - dW))), hS = sr - Math.Sqrt(Math.Max(0, sr * sr - (sr - dS) * (sr - dS)));
+          log.AppendLine(String.Format("  cap seat: {0:F1} rounds at the foot of the wall and of the step; under the edge of the cap they stand {1:F1} and {2:F1} above the toe, and the cap is {3:F1} above it: {4:F1} clear",
+            sr, hW, hS, p("footBlockClr"), p("footBlockClr") - Math.Max(hW, hS)));
+          if (p("footBlockClr") - Math.Max(hW, hS) < 1.5) log.AppendLine("  !! under 1.5 mm between the cap and the rounds in its seat"); }
+        // 4. ONE radius, soleTopR, on every top edge (Robert, Dec 15: match the fillet the sole already had). It runs as one
+        // chain from the tail up both ramps: along the brace and the top of the outer face, round the top of the leg and
+        // down its front to the toe on one side; along the rib to the pad on the other. Then the inner edges of the two
+        // rails, and the edge of the tab and of the sole under the housing.
+        FilC(rs, "top edge: tail, rails, outer face", V((xIn + xo) / 2, yTop, zRear + tailIn), V(xo, ymB, zmB), V(xIn, ymR, zmR),
+          V(xo, y1, (zW + a.zLeg) / 2), V(xo, (y1 + yThin) / 2, a.zLeg), V((xIn + xo) / 2, yThin, zFwd));
+        FilC(rs, "top edge: rails, inner", V(bx0, ymB, zmB), V(xIn + ribW, ymR, zmR));
+        FilC(rs, "top edge: tab and sole", V(xT, yTop, (zT1 + zT2) / 2));
         Cham(p("bedCham"), "bed face chamfer", V(xIn + 15, Yb(zRear + 40), zRear + 40));
+        { double wR = p("fenderD") / 2, dy = (yTop - ribF) - a.yi;    // top of the rib below the M6 axis (y runs down)
+          if (dy >= wR) log.AppendLine(String.Format("  inner rib: its top is {0:F1} below the bottom of a {1:F0} washer", dy - wR, 2 * wR));
+          else {
+            double xw = a.cX + tp * a.nX + Math.Sqrt(wR * wR - dy * dy) * a.dX, gapX = xw - (xIn + ribW);
+            double filS = p("edgeR") / Math.Tan(Math.Acos(a.dZ) / 2), room = gapX / Math.Abs(a.dX) - filS;     // the corner radius, along the face of the pad
+            log.AppendLine(String.Format("  inner rib: a {0:F0} washer under the M6 hangs {1:F1} below the top of the rib and clears it sideways by {2:F1}; the foot would have to sit {3:F1} up the slope from nominal for the washer to reach the radius in the corner ({4:F1} along the pad)",
+              2 * wR, wR - dy, gapX, room, filS));
+            if (room < 2.5) log.AppendLine("  !! the inner rib is within 2.5 mm of the washer");
+          }
+          double zSoIn = ez + fc * a.nZ + (xIn - (ex + fc * a.nX)) * a.dZ / a.dX, wcx = p("lightSlopeLen") * a.dX, wcz = -p("lightWingDepth");
+          log.AppendLine(String.Format("  inner rib: {0:F1} wide, flush with the edge of the sole; a 45 deg ramp from the sole top at z {1:F0} to {2:F0} high at z {3:F0}, {4:F0} high from z {5:F0}; it runs into the pad, its front {6:F1} off the angled face of the housing like the foot leg, and its corner {7:F1} from the corner of the wing",
+            ribW, zRamp, ribE, ribLead, ribF, ribK, fc, Math.Sqrt((xIn - wcx) * (xIn - wcx) + (zSoIn - wcz) * (zSoIn - wcz))));
+          log.AppendLine(String.Format("  tail end leans in {0:F0} deg from square to the lamp ({1:F0} deg on the table, the mirror of the toe): {2:F1} in at the sole top; edge radius {3:F1} on all the top edges",
+            tailA * 180 / Math.PI, p("leanDeg"), tailIn, rs));
+          if (ribW > (xo - xIn) - (xo - bx0) - 12) log.AppendLine("  !! under 12 mm of floor between the rib and the brace"); }
+        // RELIEF: the middle of the sole stands solRel off the table, so the foot stands on a pad at each end and nowhere
+        // else (the Dec 14 foot printed 0.5 hollow-side-up and rocked on its middle). The pads are added material (see Yb):
+        // this cut takes away only what Yb added between them. Ends at 45 deg, which print without support; the flat of
+        // the relief needs it. Cut after the bed chamfer, which stays on the outside of the pads.
+        { double lnA = p("leanDeg") * Math.PI / 180, lnC = Math.Cos(lnA), lnS = Math.Sin(lnA);     // along the table toward the front: (y, z) = (lnS, lnC); up from it: (-lnC, lnS)
+          PX(new double[][] { new double[] { Yb(zPadR) + lnC, zPadR - lnS }, new double[] { Yb(zPadR), zPadR },
+            new double[] { Yb(zPadR) + solRel * (lnS - lnC), zPadR + solRel * (lnC + lnS) }, new double[] { Yb(zPadF) + solRel * (-lnS - lnC), zPadF + solRel * (-lnC + lnS) },
+            new double[] { Yb(zPadF), zPadF }, new double[] { Yb(zPadF) + lnC, zPadF - lnS } }, xIn - p("footTabIn") - 5, xo + 5, true, "sole relief");
+          double thinR = Yb(zPadR) - yTop - solRel, thinF = Yb(zPadF) - yThin - solRel;
+          log.AppendLine(String.Format("  sole relief: {0:F1} deep from z {1:F0} to z {2:F0} ({3:F0} long), 45 deg at each end; rear pad {4:F0} long, front pad {5:F0}; sole left over the relief {6:F1} at the rear pad, {7:F1} at the front one",
+            solRel, zPadR, zPadF, zPadF - zPadR, p("solePadRear"), p("solePadFront"), thinR, thinF));
+          if (thinR < 5 || thinF < 5) log.AppendLine("  !! under 5 mm of sole over the relief");
+          if (zPadF < a.zRearOut || zPadR > -p("lightH")) log.AppendLine("  !! a pad reaches in under the load: the foot could rock on its inner edge"); }
         // L or R sunk into the underside of the sole, where it does not show: the side of the lamp the foot goes on AS YOU
         // FACE THE DIFFUSER. Hand A is the left foot. Cut last, so the bed chamfer does not run round the letter.
+        // It sits in the REAR PAD, which is on the bed: over the relief it would be printed on support.
         SoleMark(sgn > 0 ? 'L' : 'R', (xIn + xo) / 2, -p("markZ"), p("markH"), p("markStroke"), p("markDepth"));
         log.AppendLine(String.Format("  mark: '{0}' under the sole ({1} foot as you face the diffuser), {2:F0} high, strokes {3:F1} wide and {4:F1} deep, centred {5:F0} behind the front of the lamp on a sole {6:F1} wide",
           sgn > 0 ? 'L' : 'R', sgn > 0 ? "left" : "right", p("markH"), p("markStroke"), p("markDepth"), p("markZ"), xo - xIn));
         if (xo - xIn < p("markH") + 6) log.AppendLine("  !! the mark is within 3 mm of the edge of the sole");
-        if (-p("markZ") - p("markH") / 3 < zRear + 2 * p("bumpIn") + 6 || -p("markZ") > -p("footTabZ1") - 6) log.AppendLine("  !! the mark is near a bumper or under the tab");
+        if (-p("markZ") - p("markH") / 3 < zRear + 4 || -p("markZ") + p("markH") / 3 > zPadR - 3) log.AppendLine("  !! the mark is not inside the rear pad");
       } else {
         // Edges of the two flat faces, chained along tangents; the small relief arc at the inside of the bend is left as
         // it is. Both faces get the bed chamfer: the part is the same about its middle and either face can go on the bed.

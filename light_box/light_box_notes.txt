@@ -2026,3 +2026,294 @@ The two top brackets on the lamp are fine as they are, now that each is on its o
 NOT CHECKED: nothing printed from any Dec 14 file. How the letter prints on the first layer.
 Whether the float added at the top is needed. THE OTHER LIGHT: whether it is the same fixture
 with the screws in the same places; its length and width want a tape before a frame is cut.
+
+2026-12-14 night  FEET RELIEVED IN THE MIDDLE, SECOND RAIL ON THE TAIL
+From the lamp in use, with the right foot printed this afternoon (lb_foot_B_2026-12-14a):
+- Robert: springy when pushed, and it feels tippy pushed and pulled. The new foot does not touch
+  the table at the front: up 0.7, of which 0.5 is warp in the print (the sole is hollow side up,
+  so the foot stands on its middle). His call: relieve the middle of the sole a couple of
+  millimetres, accept support and its scar there. (The other way he named: separate contact
+  points front and back, which is what the bumpers of Nov were going to be. Never fitted.)
+- His son: a rib on the other side of the tail from the brace, to stiffen it. Shown with a
+  paper triangle from the pad down to the tail end.
+Claude's reading of it, a judgment and not a measurement: most of the tippy feel is the rocking.
+0.7 at the toe is 2 mm at the top of the lamp before anything bends. The tail bending is the
+smaller part: by the beam sum below about 0.4 mm at the top for a 10 N push. The joint to the
+housing (one M6 in a rivet nut in sheet metal, two lands) is a third spring, not looked at.
+WHAT CHANGED (feet only; params soleRelief, solePadRear, solePadFront, ribEndH, ribFrontH, ribW,
+fenderD, markZ):
+1. RELIEF: the underside is lifted 2.0 off the table from z -151 to z 17 (168 of the 219), the
+   tab under the housing included. The foot stands on a rear pad 26 long and a front pad 25
+   long, each the full 42 width, and nowhere else. Both pads are clear of the load (the lands
+   are at z -43..-18), so the foot cannot rock on a pad's inner edge. 45 degree ends. The pads
+   are on the same table plane as before: a relieved foot stands level with an old one.
+   Sole left over the relief: 6.3 at the rear pad, 14.4 at the front.
+2. INNER RIB: a rail 7 wide along the tail at the edge toward the middle of the lamp, flush with
+   the side of the sole, from the tail (z -167) to the pad block (z -52). 10 high at the tail,
+   16 at the pad. It is not the full triangle of the paper: the 22 fender washer under the M6
+   hangs 2.9 below 16, and clears the rib sideways by 3.3 (the foot would have to sit 3.9 up the
+   slope from nominal to touch). A taller rib wants a smaller washer. The M6 is driven from the
+   other side; nothing about getting at it has changed. 1.4 behind the back of the wing.
+3. OUTER BRACE: used to run out to 3 high at the tail; now 10 there, to match, by a 45 degree
+   lead-in. Still under the tool line everywhere (9 below the hex key axis at the pad).
+   The two rails make the tail a channel 25 wide inside.
+4. THE LETTER moved into the rear pad (markZ 164), where it is on the bed. Over the relief it
+   would have been printed on support.
+WHY THE RIB IS NOT OPTIONAL: the relief takes 2 off a sole that is 8 thick where the tail
+bends, and moves the contact to the very end. Deflection at the rear pad per newton there
+(solid section, E 2000, summed along the tail by the generator; "tail spring" in the report):
+   foot of this afternoon (flat sole, one brace)        11.4 um/N
+   relief alone                                         15.4      0.74 times as stiff
+   relief + inner rib                                    8.9      1.28
+   relief + inner rib + brace raised at the tail         7.6      1.5   <- as drawn
+A print with 25% infill is softer than that sum by some factor; the ratios should hold.
+CHECKED:
+- feet A and B: one body each, no feature errors, no warnings, 195.0 cm3 (was 197.1), box
+  unchanged. Sustained stress along the tail 0.44 MPa at worst.
+- section through the rib on the mesh: side flush with the sole, 2.5 fillet to the floor of the
+  channel, relief ceiling 2.00 above the table plane.
+- clash check, mock corner, cap, bracket, foot: 0 mm3 in every pair.
+- underside read off the exported files: L on A and R on B, the right way round, in the pad.
+- overhangs on the exported files: the relief ceiling, 80 cm2 flat at 2.0 above the bed; the
+  floor of the letter, 43 mm2 at 1.0; hole ceilings high up as before. The rails add none.
+- hand B against the mirror of hand A, on the exported files: 41003 rays along y, 0.5 apart.
+  No ray outside the letter enters or leaves a different number of times; rails, relief and
+  pads agree. Two differences: the letter (L against R), and the bed chamfer, which on B is
+  0.92 on the bed by 0.84 up the wall where A has 1.0 by 1.0 (differences under 0.2 round the
+  edge of the pads). The Dec 14a files have the same chamfer difference: it is older than
+  today and was under the 0.5 grid of the usual check. Not run down; it does nothing.
+- assembly rebuilt. Pictures: check/lb_foot_B_tail.png and lb_foot_B_under.png (drawn from the
+  exported file), and the usual lb_foot_A*.jpg.
+PRINTING (lb_foot_A_2026-12-14b, lb_foot_B_2026-12-14b):
+- sole down, as before: the two pads on the plate, the letter in the pad at the tail end, 61
+  tall. The slicer shows a 2 mm gap under the whole middle.
+- SUPPORT: only under that gap. Normal supports, painted on: paint the relieved underside and
+  nothing else. Left to itself the slicer may also fill the letter and the holes. Interface
+  filament if he cares what the relief looks like; it touches nothing and does not show.
+- 6 walls, about 25% infill. Fuzzy skin as on the last ones.
+- Print one and try it before the other.
+THE LAMP IN HAND: left foot Nov 24a (flat sole, 0.5 under the cap), right foot Dec 14a (flat
+sole, 3.0 under the cap, 0.5 of warp). Without a print: a felt dot or two layers of tape under
+each end of each sole does today what the relief does. With one print: make it the LEFT foot
+(A), which is the one still owed its 3.0 under the cap; the lamp then has the new foot on one
+side and this afternoon's on the other, and the two can be compared by hand.
+SUPERSEDES lb_foot_A/_B_2026-12-14a (moved to stl/superseded). Bracket and caps untouched.
+NOT CHECKED: nothing printed. Whether the pads lift at their outer ends on the plate, now that
+the middle is on support and not stuck down (the relief has 2.0 for it). How the ceiling comes
+off the support. Whether the tail is in fact where the spring is: the joint to the housing was
+not examined. Where the foot really sits along the slope (the rib has 3.9 for it).
+
+2026-12-14 night, later  PADS ADDED UNDER THE SOLE, NOT CUT INTO IT
+Robert, on the entry above: "we can add material rather than cutting away at the foot". He is
+right. The relief had been cut into the sole to keep the new foot level with the old ones, and
+that cost stiffness in the one place the foot bends; the rails were partly buying it back.
+WHAT CHANGED (generator only: Yb, the table plane, now includes soleRelief):
+- The two pads are added below the old underside, 2.0 thick. The sole between them is as thick
+  as it was before today: 8.3 at the rear pad, 16.4 at the front one (the cut version: 6.3 and
+  14.4). Pads, relief length, rails, letter: all as in the entry above.
+- THE LAMP STANDS 2 HIGHER on these feet, and a new foot is 2 taller than a Nov 24a or Dec 14a
+  one. One of each on the lamp tilts it 2 in 330 sideways, a third of a degree: fine to try,
+  not to keep. Lean, stance and tipping angles are unchanged (18 deg back, 16 forward).
+- Tail spring, same sum as above: 6.0 um/N at the rear pad, against 11.2 for this afternoon's
+  foot: 1.87 times as stiff (the cut version was 1.5). 10 N at the top of the lamp: 0.2 mm
+  there from the tails, was 0.4. Sustained stress along the tail 0.38 MPa at worst.
+CHECKED:
+- feet A and B: one body each, no feature errors, no warnings, 215.4 cm3, 62.8 tall on the bed.
+  (197.1 for the flat foot + 4 of pads + 14 of rails.)
+- section on the mesh at z -100: ceiling of the gap exactly on the old table plane.
+- clash check, mock corner, cap, bracket, foot: 0 mm3 in every pair.
+- on the exported files: L on A and R on B in the rear pad, right way round; overhangs as
+  above (80 cm2 flat at 2.0 above the bed, the letter floor, hole ceilings); B against the
+  mirror of A as above (the letter, and the old hair of difference in the bed chamfer).
+- assembly rebuilt. Pictures redrawn from the exported file: check/lb_foot_B_side.png (from
+  the outside, standing on its pads), lb_foot_B_tail.png, lb_foot_B_under.png. The script that
+  draws them is generate/lightbox_render.py.
+PRINTING (lb_foot_A_2026-12-14c, lb_foot_B_2026-12-14c): exactly as in the entry above. Sole
+down on its two pads, 63 tall, a 2 mm gap under the middle; normal supports painted under that
+gap only; 6 walls, about 25% infill. Print one and try it; the left one (A) first.
+THE LAMP IN HAND: as above. Felt dots or tape under the ends of the old soles also bring them
+up toward the new height.
+SUPERSEDES lb_foot_A/_B_2026-12-14b (never printed; moved to stl/superseded).
+NOT CHECKED: nothing printed. Everything listed as not checked in the entry above still stands.
+
+2026-12-15  SUPPORT ON THE FEET: ROBERT'S QUESTION
+Robert, slicing the 14c foot: is there a reason not to enable support? The slicer wants it in
+the big slot, and there is a small undercut.
+No reason. Support has to be ON for these feet: the gap under the sole (the big slot, 2 high,
+165 long, 80 cm2) cannot print without it. "No support" in the entries up to Dec 14 afternoon
+was for the flat-soled foot. "Painted under that gap only" in the two entries above was a
+preference, to keep support out of the M6 slot, the two M3 holes and the letter, where it has
+to be picked out and does nothing. It was not a warning. Nothing on the foot is harmed by
+support.
+The small undercut is the roof of the screw-head relief on the lamp side of the leg: flat,
+3.3 wide by 14 long, 41 above the bed, tied in on three sides. Nothing seats on it. The Nov 24
+and Dec 14a feet printed it bare. Support there is harmless and optional.
+PRINTING, replacing "painted" above: support on, NORMAL (auto), not tree (a broad flat ceiling:
+see the handle). Either leave it at that and take the small undercut too, or tick "on build
+plate only", which gives the gap and nothing else without any painting (everything else has
+foot under it, not plate). Look at the preview: grey under the middle of the sole from pad to
+pad, and nothing in the oval M6 slot.
+CHECKED: overhang list on the exported 14c file (gap 7990 mm2 at 2.0; letter floor 43 mm2 at
+1.0; relief roof 38 mm2 at 41; M6 slot roof about 90 mm2 at 47 to 53; M3 hole roofs; the rest
+slivers). Section at z -16 for the relief roof. NOT CHECKED: what Bambu Studio actually draws
+with "on build plate only" on this part; whether it puts anything in the letter.
+
+2026-12-15, later  FEET TIDIED UP FROM THE SLICER PREVIEW
+Robert, looking at the 14c foot in the slicer, five things: the joint between the new rib and
+the diagonal plate is janky; match the existing fillet radius on the edges of the ribs and of
+the outer face; the acute angle where the panel mount plate meets the toe is a nasty fillet
+problem and the plate could be extended to fill the gap; is the tail angled out on purpose
+(vertical, or angled in to mirror the toe); and the chamfer, overhanging step, then fillet at
+the tail looks odd from the side.
+WHAT WAS WRONG, AND WHAT CHANGED (generator; params gained rampFootR 4, rampTopR 8):
+- TAIL END. It was drawn square to the lamp, and the lamp leans back 5 deg, so on the table
+  (and on the bed) it leaned OUT 5 deg. Not on purpose. It now leans IN 5 deg, the mirror of
+  the toe: 1.4 in at the sole top. Its foot is where it was, so stance and pads are unchanged.
+- RAILS AT THE TAIL. Each began with a 3 mm step, also square to the lamp, so it overhung 5 deg
+  on the bed, and then a 45 deg chamfer. Now a plain 45 deg ramp straight off the sole top,
+  starting just past the corner radius (z -165), 10 high at z -155, with a 4 radius at its
+  foot and an 8 radius at its top. No step, nothing overhanging.
+- INNER RIB INTO THE PLATE. The rib stopped square 1.4 short of the end of the pad on the
+  angled face: a slit. It now runs into the pad. Its front is the plane the foot leg already
+  stands on, 1.2 off the angled face of the housing, so the end of the pad is buried in the rib
+  up to the rib's height (16) and stands out of it above. Its side meets the outer face of the
+  pad in a plain inside corner, radius 1 (kept small: see the washer below). The rib is now
+  built with everything else, flush with the edge of the sole, before any rounding; it used to
+  be added afterwards and sunk in.
+- ONE EDGE RADIUS. 2.0 (soleTopR, the radius the sole edge already had) on every top edge, as
+  one chain: round the tail, up both ramps, along the brace and the top of the outer face,
+  round the top of the leg and down its front to the toe; along the rib to the pad; both inner
+  edges of the rails; the tab. The front edge of the leg had 3.0 (the top bracket keeps that).
+  The corner radii of the outline are as they were (tail 10, toe 8, brace kink 12, leg top 4).
+- TOE. The leg was carried over the toe on a 45 deg gusset, which left an acute undercut. The
+  leg now comes straight down to the toe, as he suggested. Nothing lives in that gap: the cap
+  ends at its bumper face (x 4.4) and the fill starts 0.4 outside it, like the gusset did.
+UNCHANGED: sole, pads (26 rear, 25 front), 2 mm gap, lands, tab, M6 slot, M3 holes, brace
+under the M6 tool line, letter, lean, tipping angles (18.2 back, 16.3 forward).
+NUMBERS: tail spring 6.1 um/N at the rear pad (14c: 6.0; the foot on the lamp 11.2): 1.84
+times as stiff. Sustained stress along the tail 0.38 MPa. 214.8 cm3 (14c: 215.4).
+WASHER: the 22 fender washer under the M6 still hangs 2.9 below the top of the rib and clears
+its side by 3.3. The radius in the new rib-to-pad corner takes 0.6 of the room along the pad:
+the foot would have to sit 3.3 up the slope from nominal before the washer reached it (it was
+3.9 to the bare rib). With a 2.5 radius there it would have been 2.5, so the radius is 1.
+CHECKED:
+- feet A and B: one body each, no feature errors, no edge missed, no warnings. 62.8 tall.
+- clash check on the exported files, mock corner, cap, bracket, foot: 0 mm3 in every pair
+  (this covers the rib against the angled face and the filled toe against the cap).
+- overhangs on the exported file: the same list as 14c (gap 7990 mm2 at 2.0, letter floor,
+  screw-head relief roof, hole roofs). The gusset is gone and nothing new faces the bed.
+- letters L on A and R on B, in the rear pad, same place and depth.
+- B against the mirror of A (rays 0.5 apart): no ray outside the letter crosses a different
+  number of times; the differences are the letter and the old hair in the bed chamfer.
+- looked at: tail from the side and from above, rib joint from above and from the lamp side,
+  toe from outside (check/lb_foot_B_tail.png, lb_foot_B_side.png, lb_foot_A_rib_joint.png,
+  lb_foot_A_toe.png, lb_foot_A_lampside_tail.png, lb_foot_B_under.png, all drawn from the
+  exported files; generate/lightbox_render.py now takes a point and a radius for a close-up).
+- assembly rebuilt; light-box documents closed.
+NOT CHECKED:
+- THE RIB BESIDE THE HOUSING. The front of the rib now stands 1.2 off the last 3 mm of the
+  angled face (between the end of the pad and the bend into the back wing), from the end of
+  the housing to 12.5 up it. The foot leg has stood 1.2 off the rest of that face since Nov 24
+  and fits. Whether anything is proud on that last 3 mm (a lap, a rivet, a screw head) is not
+  known: the mock has a bare face. Robert to look before printing. If something is there, the
+  front corner of the rib files back, or ribFrontH comes down.
+- On the lamp side, where the rib, the end of the pad and the root of the tab all meet, there
+  is still a narrow tapering face about 0.8 wide (the sole edge is 0.7 outside the end of the
+  foot leg). Smaller than the slit, and under the housing. Not chased.
+- nothing printed from any Dec 14 or Dec 15 file. Everything not checked on Dec 14 still
+  stands (pads lifting with the middle on support, how the ceiling comes off the support,
+  where the spring really is, where the foot sits along the slope).
+PRINTING (lb_foot_A_2026-12-15 = LEFT, L; lb_foot_B_2026-12-15 = RIGHT, R): as the entry
+above. Sole down on its two pads, 63 tall, 2 mm gap under the middle. Support ON, normal
+(auto), not tree; "on build plate only" should give the gap alone. 6 walls, about 25% infill.
+Print one and try it, the left one first. The tell for this file: no step at the tail end of
+the rails, and the leg comes straight down onto the toe.
+SUPERSEDES lb_foot_A/_B_2026-12-14c (never printed; moved to stl/superseded).
+
+2026-12-15, later still  THE RIB BESIDE THE HOUSING: ROBERT'S PHOTO
+Asked above: is anything proud on the last 3 mm of the angled face, where the rib now stands
+1.2 off it. His photo of the right rear corner of the lamp on its foot (the Dec 14a foot):
+- that strip of the angled face, between the end of the pad and the bend, is bare.
+- the nearest proud things are two pan-head screws round the corner on the BACK face of the
+  wing, about 8 mm in from the bend (scaled off the photo against the 22 washer: an estimate,
+  good to a couple of millimetres), the lower one about 9 above the end of the housing, the
+  upper about 35. Heads about 8 across.
+- the rib stays 2.4 OUTSIDE the bend (its lamp-side face is the edge of the sole, x -30.9; the
+  bend is at x -33.3) and 1.2 off the angled face. So the nearest head is about 6 mm from the
+  rib, sideways, and behind a different face. Clear with room for the estimate.
+- the washer sits about 5 from the end of the pad in the photo; the model says 4.1. Same thing
+  within what a photo gives, and if anything a little more room beside the rib.
+So that item comes off NOT CHECKED. The mock corner still has no screws on the wing back; if
+anything is ever put behind the housing there (x under -33, z under -50), they are in the way.
+
+2026-12-15, afternoon  LEG 2 WIDER AT THE UPPER M3 HOLE
+Robert, looking at the assembly: the upper M3 clearance hole looks close to that edge; was it
+that close before? The hole has not moved since November: 3.8 hole, centre 5.0 from the edge of
+the leg, 3.1 of leg between hole and edge (the foot on the lamp is the same). What was new
+this morning was the 2.0 round along that edge of the outer face, which took 2.0 of the 3.1:
+1.1 of flat left beside the hole, and a 5.5 screw head 0.25 from the start of the round. My
+doing, and too close: for the look, and a head should not seat on a round.
+WHAT CHANGED: the foot's leg and pad are 2.0 wider at that edge (footLegUp 2.0; y1 from -33.7
+to -35.7), so the round comes out of added material. Now 5.1 between hole and edge, 3.1 of it
+flat: a 5.5 head has 2.3 of flat beyond it, a 7 washer 1.5. The holes are where the cap has
+them. The top bracket is untouched (it has no such round). The pad on the angled face is 2
+wider on the same side, so the 22 washer has 3.9 to that edge of the pad, was 1.9.
+The foot is 2 taller on the bed: 64.7. 216.7 cm3.
+CHECKED: feet A and B one body each, no feature errors, no edge missed, no warnings. On the
+exported files: clash 0 mm3 in every pair (mock corner, cap, bracket, foot); overhang list
+unchanged; letters as before; B against the mirror of A as before (the letter, and the old
+hair in the bed chamfer). Picture check/lb_foot_A_m3_holes.png; the others redrawn. Assembly
+rebuilt. The light-box documents were LEFT OPEN in SolidWorks this time: Robert has the
+assembly up and is looking at it.
+NOT CHECKED: whether anything stands proud on the side flat of the housing or on the angled
+face in the 2 mm the leg and pad now cover beyond the old edge (33.7 to 35.7 from the end of
+the housing). The leg floats 0.4 off the side flat; the pad seats on the angled face. His
+photo of this morning shows the angled face bare well past there. Nothing printed.
+PRINTING: lb_foot_A_2026-12-15a (LEFT, L) and lb_foot_B_2026-12-15a (RIGHT, R). As before:
+sole down on its two pads, 65 tall, support on, normal, "on build plate only" for the gap
+alone, 6 walls, 25%. Left one first.
+SUPERSEDES lb_foot_A/_B_2026-12-15 (never printed; moved to stl/superseded).
+
+2026-12-15, evening  ROUNDS IN THE SEAT OF THE CAP; THE RELIEF AT THE BEND
+Robert, two questions from the assembly and the slicer.
+1. Should the inner corners of the foot where the frame sits have some fillet, for stress?
+Yes. They were sharp, and one of them matters: the wall that carries the frame stands on the
+toe, its root lies in one layer of the print, and a sideways knock on the frame pulls that
+corner open across the layers, the weak way. (The skill file has said "inside corners radiused
+for stress" since November. Missed here.)
+WHAT CHANGED: 2.0 rounds (seatR), one feature, on seven edges: the foot of the wall on the
+inside and round its front end onto the toe; the foot of the step up from the toe; the upright
+corner where the wall meets the step; the wall's root corner behind the cap, upright and along
+the floor there. The cap stands 3.0 above the toe, 0.4 from the wall and 0.8 from the step: the
+rounds stand 0.8 and 0.4 high under its edges, so 2.2 clear.
+A CONSEQUENCE: the round at the front of the wall runs out at the outer face, and through its
+end the edge of the toe and the front edge of the leg are now one smooth line. Two radii
+cannot meet part way along a smooth line, so the toe's top edge has the common 2.0 like
+everything else. It had 5.0 of its own (toeNoseR, now unused). The corners of the toe seen
+from above are still 8.
+2. The recessed cylinder at the inside of the bend, near where an early print broke: should it
+go all the way down? It stops where it should. The relief (r 1.5, cut INTO the plastic) is
+there because above that point the pad seats on the angled face and the leg lies 0.4 off the
+side flat: the plastic follows the sheet-metal bend and a fillet there would ride on it. Below
+the pad the foot leg stands 1.2 off both faces, so there the corner has a real fillet, 2.5
+(insideR, "inside corner of the foot leg"), material added, not taken away: better than the
+relief. Checked on the mesh: at 2 above the housing end the corner is an arc from (0.2, -31.3)
+to (1.5, -28.9). The early crack was a top bracket's bend being opened by hand; on the foot
+that bend is backed by the brace and the sole. Picture: check/lb_foot_A_bend_corner.png.
+HOW IT WAS FOUND TO BUILD: the two edges at the foot of the wall would not fillet at any
+radius. The generator now has TrySeq / TrySeqR (make each set of edges a fillet, say which
+worked, delete them again) and EdgesNear (list the edges near a point). The 1.0 round on the
+leg's front inner edge runs down the front corner of the wall and leaves a short arc there, so
+the two edges are joined by a third: picked as a tangent chain they go in.
+CHECKED: feet A and B one body each, no feature errors, no edge missed, no warnings, 217.1 cm3,
+64.7 tall. On the exported files: clash 0 mm3 in every pair, the cap against the foot with the
+new rounds included; overhang list as before; letters as before; B against the mirror of A as
+before. Looked at check/lb_foot_A_cap_seat.png and lb_foot_A_toe.png. Assembly rebuilt.
+Light-box documents left open in SolidWorks again: Robert has the assembly up.
+NOT CHECKED: the real cap in the real seat. The clearances are from the model, 2.2 over the
+rounds; an inside round prints a little fat. Nothing printed.
+PRINTING: lb_foot_A_2026-12-15b (LEFT, L) and lb_foot_B_2026-12-15b (RIGHT, R). As before:
+sole down on its two pads, 65 tall, support on, normal, "on build plate only" for the gap
+alone, 6 walls, 25%. Left one first. The tell for this file: a round where the wall meets the
+toe, and a toe with a tighter top edge than the Dec 14 ones.
+SUPERSEDES lb_foot_A/_B_2026-12-15a (never printed; moved to stl/superseded).

@@ -224,6 +224,25 @@ Numbers that came out of the light box, to start from next time:
   outside wall of the layer: slots, tongues and seats that are open at the layer edge get it too.
   Keep it off fitting faces (paint it on the show faces only) or give those fits the extra room.
   A fuzzy tongue can be filed; a fuzzy slot cannot.
+- A long flat face printed on the bed does not come off flat. (The foot's 220 mm sole came 0.5
+  hollow and the lamp rocked on its middle: 0.7 at the toe, 2 mm at the top of the lamp.) For
+  anything that stands on a table, worth asking where exactly it touches. Seen so far: a pad at
+  each end with the middle a couple of millimetres clear (Robert's choice on the foot; the gap
+  wants support, and the scar is underneath), or separate bumpers or felt. The gap can be cut
+  into the part or the pads can be added under it, and they are not the same thing. Claude cut
+  it in, to keep the new foot level with the old ones, and that took a quarter of the tail's
+  stiffness; Robert: "we can add material rather than cutting away at the foot". Added pads cost
+  2 mm of height and nothing else. Which matters more is a question for the part in hand.
+- He looks the part over in the slicer before he prints, and how it looks counts. Worth asking
+  of any part before export, from what he caught on the foot (Dec 15 2026): Is each face square
+  to the right thing? (The lamp leans 5 degrees. The tail end and a step were drawn square to
+  the lamp, so on the table they leaned out, and on the bed they overhung.) Does a rib that ends
+  near something run into it, or stop short and leave a slit? Is there one edge radius, or
+  several by accident? Is there an acute pocket where two things meet that could simply be
+  filled? What made it easy in the generator that time: all the bodies first, flush with one
+  another; then the corners of the outline; then one radius run round the top edges as a tangent
+  chain (a ramp with a round at its foot and at its top keeps the chain going). And a radius
+  added in a corner takes room from whatever lives there: the washer beside the rib.
 
 ## Bench
 
